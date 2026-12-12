@@ -16,7 +16,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Select Xcode 26
@@ -26,7 +26,7 @@ jobs:
           echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
       - name: Test and package for iPhone
         run: bash build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: CloudFlight-unsigned
           path: build/CloudFlight-unsigned.ipa
@@ -34,7 +34,7 @@ jobs:
           retention-days: 7
       - name: Simulator smoke test
         run: bash Tests/smoke.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Simulator
