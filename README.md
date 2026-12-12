@@ -4,6 +4,14 @@
 
 [下载最新 IPA](https://github.com/C4hc6ghghc-lang/CloudFlight/releases/latest) · [查看 GitHub 构建](https://github.com/C4hc6ghghc-lang/CloudFlight/actions/workflows/ios.yml)
 
+## iPhone 模拟器截图
+
+| 准备登机 | 飞行中 | 玻璃与偏好 |
+| --- | --- | --- |
+| ![起飞前](Screenshots/Boarding.png) | ![专注倒计时](Screenshots/Flying.png) | ![调节玻璃](Screenshots/Glass.png) |
+
+[构建与模拟器验证记录](https://github.com/C4hc6ghghc-lang/CloudFlight/actions/runs/48991355402) · [直接下载 1.0 IPA](https://github.com/C4hc6ghghc-lang/CloudFlight/releases/download/v1.0.0/CloudFlight-unsigned.ipa)
+
 ## 安装
 
 1. 在 Release 的 Assets 中下载 `CloudFlight-unsigned.ipa`。也可以在已成功的 Actions 运行页下载 `CloudFlight-unsigned`，解压外层 ZIP 即可获得 IPA。
