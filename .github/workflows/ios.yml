@@ -1,0 +1,42 @@
+name: CloudFlight iOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'App/**'
+      - 'Resources/**'
+      - 'Tests/**'
+      - 'build.sh'
+permissions:
+  contents: read
+jobs:
+  ios:
+    if: github.event.repository.private == false && github.repository == 'C4hc6ghghc-lang/CloudFlight'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | grep -Ev 'beta|RC' | sort -V | tail -1)
+          test -n "$XCODE"
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Test and package for iPhone
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CloudFlight-unsigned
+          path: build/CloudFlight-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Simulator smoke test
+        run: bash Tests/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator
+          path: build/*.png
+          retention-days: 7
