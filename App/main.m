@@ -70,7 +70,6 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     BOOL _choosingDest,_preview,_active;
     UITextField *_field;
     NSMutableArray *_history;
-    UILabel *_sliderValue;
     UIStackView *_actions;
 }
 - (UIStatusBarStyle)preferredStatusBarStyle {return UIStatusBarStyleLightContent;}
@@ -158,10 +157,13 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     }
 #if TARGET_OS_SIMULATOR
     NSArray *args=NSProcessInfo.processInfo.arguments;
-    if ([args containsObject:@"-demoFlight"]) { [self reset]; [self primary]; }
+    if ([args containsObject:@"-demoFlight"]) [self exerciseFlight];
     if ([args containsObject:@"-demoGlass"]) [self open:Settings];
 #endif
 }
+#if TARGET_OS_SIMULATOR
+#include "../Tests/Flow.inc"
+#endif
 - (void)accessibilityChanged:(NSNotification *)notification {
     [self update]; refreshAll(self.view);
 }
@@ -217,8 +219,9 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
 }
 - (void)primary {
     if (_clock.phase==Arrived) { [self open:Receipt]; return; }
+    double time=now();
     if ([self checkArrival]) return;
-    toggleFlight(&_clock,now());
+    toggleFlight(&_clock,time);
     [self save]; notifications(_clock);
     [self update];
 }
@@ -334,7 +337,6 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     [_sheet addSubview:s];
     if (key) s.value=[Prefs floatForKey:key]; else {
         s.minimumValue=1; s.maximumValue=180; s.value=_draft;
-        _sliderValue=text;
     }
     __weak Cockpit *w=self;
     void (^changed)(float)=^(float v) {
@@ -420,7 +422,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
             [self slider:@"着色浓度" key:@"density"];
             [self slider:@"按压回弹" key:@"elastic"];
             [self option:@"清透玻璃" key:@"clear"];
-            if (@available(iOS 26.0,*)) [self hint:@"使用系统 Liquid Glass。清透模式让更多云层透过按钮。"];
+            if ([NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26,0,0}]) [self hint:@"使用系统 Liquid Glass。清透模式让更多云层透过按钮。"];
             else [self hint:@"当前使用磨砂玻璃。升级到 iOS 26 可启用系统 Liquid Glass。"];
             [self option:@"按键振动" key:@"haptic"];
             [self option:@"飞机动态" key:@"animate"];

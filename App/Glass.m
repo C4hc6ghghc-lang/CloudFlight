@@ -69,12 +69,13 @@
     UIColor *tint = rgb(base,solid ? 1 : (self.accent||self.destructive||self.chosen ? .42+.45*d : .08+.46*d));
     UIVisualEffect *effect = nil;
     if (!solid) {
-        if (@available(iOS 26.0,*)) {
 #if __has_include(<UIKit/UIGlassEffect.h>)
+        if (@available(iOS 26.0,*)) {
             UIGlassEffect *glass = [UIGlassEffect effectWithStyle:clear ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
             glass.interactive = YES;
             glass.tintColor = tint;
 #else
+        if (NSClassFromString(@"UIGlassEffect")) {
             UIVisualEffect *glass = [NSClassFromString(@"UIGlassEffect") effectWithStyle:clear ? 1 : 0];
             [glass setInteractive:YES];
             [glass setTintColor:tint];
