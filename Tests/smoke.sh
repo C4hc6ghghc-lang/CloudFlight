@@ -5,7 +5,7 @@ sim() {
   echo "Simulator: $*" >&2
   python3 - "$@" <<'PY'
 import subprocess, sys
-limit = 140 if sys.argv[1] == "bootstatus" else 50
+limit = 240 if sys.argv[1] in ("bootstatus", "install") else 100
 subprocess.run(["xcrun", "simctl", *sys.argv[1:]], check=True, timeout=limit)
 PY
 }

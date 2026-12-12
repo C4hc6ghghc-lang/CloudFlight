@@ -26,6 +26,10 @@ flags=(-target "$target" -O2 -fobjc-arc -Wall -Wno-deprecated-declarations)
 libs=(-framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework SceneKit -framework AVFoundation -framework UserNotifications)
 if [[ $(uname) == Darwin ]]; then
   xcodebuild -version
+  platform=iPhoneOS
+  if [[ "$sdk" == iphonesimulator ]]; then platform=iPhoneSimulator; fi
+  plutil -insert CFBundleSupportedPlatforms -json "[\"$platform\"]" "$app/Info.plist"
+  plutil -insert DTPlatformName -string "$sdk" "$app/Info.plist"
   xcrun --sdk "$sdk" clang "${flags[@]}" -isysroot "$(xcrun --sdk "$sdk" --show-sdk-path)" App/*.m "${libs[@]}" -o "$app/CloudFlight"
   plutil -lint "$app/Info.plist" "$app/PrivacyInfo.xcprivacy"
 else
