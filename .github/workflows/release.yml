@@ -1,0 +1,25 @@
+name: Publish verified IPA
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v1.0.0']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.repository == 'C4hc6ghghc-lang/CloudFlight' && github.event.repository.private == false && github.ref == 'refs/tags/v1.0.0'
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and attach the Xcode build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 48991355402 --name CloudFlight-unsigned --dir build
+          echo '7cf7ac95328347eeae22fca28b70cf21d2b3994f79c9f390d3b98c780e7178d9  build/CloudFlight-unsigned.ipa' | sha256sum -c -
+          python3 Tests/package.py
+          gh release create v1.0.0 --verify-tag --title '云航专注 1.0 · iPhone' --notes-file Release/1.0.md build/CloudFlight-unsigned.ipa
