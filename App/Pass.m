@@ -6,7 +6,7 @@
 static UILabel *type(UIView *parent,NSString *string,CGRect rect,CGFloat size,BOOL bold){
     UILabel *l=[[UILabel alloc] initWithFrame:rect];l.text=string;
     l.font=[UIFont monospacedSystemFontOfSize:size weight:bold?UIFontWeightBold:UIFontWeightMedium];
-    l.textColor=rgb(0x0D1B29,1);l.adjustsFontSizeToFitWidth=YES;l.minimumScaleFactor=.48;
+    l.textColor=rgb(0x111417,1);l.adjustsFontSizeToFitWidth=YES;l.minimumScaleFactor=.48;
     [parent addSubview:l];return l;
 }
 static NSString *stamp(NSDate *d){
@@ -18,8 +18,8 @@ static NSString *flightID(NSDictionary *r){
     return r[@"number"]?:@"CF 01";
 }
 static UIView *paper(CGRect frame){
-    UIView *p=[[UIView alloc] initWithFrame:frame];p.backgroundColor=rgb(0xE2ECF2,1);
-    p.layer.cornerRadius=16;p.clipsToBounds=YES;return p;
+    UIView *p=[[UIView alloc] initWithFrame:frame];p.backgroundColor=rgb(0xF4F3EE,1);
+    p.layer.cornerRadius=11;p.clipsToBounds=YES;return p;
 }
 static UIImage *barcode(NSDictionary *r){
     NSString *s=[NSString stringWithFormat:@"CLOUDFLIGHT-%@-%lld",flightID(r),(long long)[r[@"date"] timeIntervalSince1970]];
@@ -44,34 +44,52 @@ static void line(UIView *parent,CGFloat y){
 }
 - (instancetype)initWithRecord:(NSDictionary *)r width:(CGFloat)w tear:(void (^)(void))action{
     BOOL archived=[r[@"torn"] boolValue];
-    if(!(self=[super initWithFrame:CGRectMake(0,0,w,archived?342:438)]))return nil;
+    if(!(self=[super initWithFrame:CGRectMake(0,0,w,archived?344:440)]))return nil;
     _action=[action copy];
-    UIView *p=paper(CGRectMake(0,0,w,342));[self addSubview:p];
-    UILabel *header=type(p,@"   ✈  云航     CLOUD FLIGHT",CGRectMake(0,0,w,52),15,YES);
-    header.backgroundColor=rgb(0x16364E,1);header.textColor=White;
-    type(p,archived?@"已收藏":@"登机牌",CGRectMake(w-70,0,62,52),13,YES).textColor=White;
-    type(p,[NSString stringWithFormat:@"%@   /   %@",flightID(r),r[@"task"]],CGRectMake(18,61,w-36,24),14,YES);
-    type(p,r[@"a"]?:@"—",CGRectMake(18,88,w*.39,46),36,YES);
-    type(p,@"→",CGRectMake(w*.5-12,88,25,46),22,YES);
-    type(p,r[@"b"]?:@"—",CGRectMake(w*.61-18,88,w*.39,46),36,YES).textAlignment=NSTextAlignmentRight;
-    type(p,r[@"route"],CGRectMake(18,135,w-36,24),15,YES);
-    line(p,171);
-    type(p,@"起飞",CGRectMake(18,181,43,19),12,YES);
-    type(p,stamp(r[@"start"]),CGRectMake(70,181,w-88,19),14,NO);
-    type(p,@"抵达",CGRectMake(18,209,43,19),12,YES);
-    type(p,stamp(r[@"date"]),CGRectMake(70,209,w-88,19),14,NO);
-    NSInteger elapsed=[r[@"elapsed"] integerValue];
-    NSString *summary=r[@"elapsed"]?[NSString stringWithFormat:@"专注 %02ld:%02ld   ·   航程 %.0f km",(long)(elapsed/60),(long)(elapsed%60),[r[@"km"] doubleValue]]:[NSString stringWithFormat:@"专注 %@ 分钟",r[@"minutes"]];
-    type(p,summary,CGRectMake(18,239,w-36,22),14,YES);
+    UIView *p=paper(CGRectMake(0,0,w,344));[self addSubview:p];
+    NSString *flight=flightID(r),*origin=r[@"a"]?:@"—",*dest=r[@"b"]?:@"—";
+    NSString *departure=stamp(r[@"start"]),*arrival=stamp(r[@"date"]);
+    NSString *day=arrival.length>=10?[arrival substringToIndex:10]:@"—";
+    NSString *depart=departure.length>=20?[departure substringFromIndex:12]:@"—";
+    NSString *arrive=arrival.length>=20?[arrival substringFromIndex:12]:@"—";
+    NSInteger seq=[[[flight componentsSeparatedByString:@" "] lastObject] integerValue];
+    NSString *seat=[NSString stringWithFormat:@"%02ld%@",(long)(11+(seq*7)%24),seq%2?@"A":@"F"];
+    NSString *gate=[NSString stringWithFormat:@"C%02ld",(long)(1+(seq*11)%42)];
+    UILabel *brand=type(p,@"    ✈  CLOUDFLIGHT",CGRectMake(0,0,w,44),16,YES);
+    brand.backgroundColor=rgb(0x14171B,1);brand.textColor=White;
+    type(p,@"BOARDING PASS",CGRectMake(w-123,0,106,44),11,YES).textColor=White;
+    CGFloat x=19,right=w*.56;
+    type(p,@"FROM  /  出发",CGRectMake(x,57,w*.4,16),10,NO);
+    type(p,@"TO  /  到达",CGRectMake(right,57,w-right-x,16),10,NO).textAlignment=NSTextAlignmentRight;
+    type(p,origin,CGRectMake(x,72,w*.39,52),44,YES);
+    type(p,@"✈",CGRectMake(w*.5-14,72,28,52),22,NO);
+    type(p,dest,CGRectMake(w*.61-x,72,w*.39,52),44,YES).textAlignment=NSTextAlignmentRight;
+    NSArray *cities=[r[@"route"] componentsSeparatedByString:@" → "];
+    type(p,cities.firstObject,CGRectMake(x,122,w*.41,22),14,YES);
+    type(p,cities.lastObject,CGRectMake(w*.59-x,122,w*.41,22),14,YES).textAlignment=NSTextAlignmentRight;
+    UIView *rule=[[UIView alloc] initWithFrame:CGRectMake(x,154,w-2*x,.7)];
+    rule.backgroundColor=rgb(0x080A0F,.27);[p addSubview:rule];
+    CGFloat stride=(w-2*x)/3;
+    NSArray *keys=@[@"FLIGHT",@"GATE",@"SEAT",@"DEPARTURE",@"ARRIVAL",@"DISTANCE"];
+    NSArray *values=@[flight,gate,seat,depart,arrive,r[@"km"]?[NSString stringWithFormat:@"%.0f KM",[r[@"km"] doubleValue]]:@"—"];
+    for(int j=0;j<6;j++){
+        CGFloat cx=x+stride*(j%3), cy=162+47*(j/3);
+        type(p,keys[j],CGRectMake(cx,cy,stride-5,15),10,NO);
+        type(p,values[j],CGRectMake(cx,cy+15,stride-5,23),j<3?19:15,YES);
+    }
     UIImageView *code=[[UIImageView alloc] initWithImage:barcode(r)];
     code.layer.magnificationFilter=kCAFilterNearest;
-    code.frame=CGRectMake(18,271,w-36,38);[p addSubview:code];
-    type(p,@"专注纪念票   /   NOT VALID FOR TRAVEL",CGRectMake(18,311,w-36,22),10,NO);
+    code.frame=CGRectMake(x,263,w-2*x,45);[p addSubview:code];
+    type(p,day,CGRectMake(x,310,114,23),11,NO);
+    type(p,[NSString stringWithFormat:@"SEQ  %04ld",(long)seq],CGRectMake(w-132,310,113,23),11,NO).textAlignment=NSTextAlignmentRight;
     if(!archived){
-        line(p,340);
-        _stub=paper(CGRectMake(0,341,w,92));[self addSubview:_stub];
-        type(_stub,@"↓   沿虚线下拉撕票",CGRectMake(18,12,w-36,32),17,YES);
-        type(_stub,@"收藏到「飞行纪念」",CGRectMake(18,47,w-36,23),13,NO);
+        line(p,342);
+        _stub=paper(CGRectMake(0,343,w,94));[self addSubview:_stub];
+        type(_stub,@"CLOUDFLIGHT",CGRectMake(x,12,w*.5,18),11,YES);
+        type(_stub,[NSString stringWithFormat:@"%@  →  %@",origin,dest],CGRectMake(x,32,w*.61,32),22,YES);
+        type(_stub,[NSString stringWithFormat:@"%@    %@",flight,day],CGRectMake(x,65,w*.65,17),11,NO);
+        type(_stub,@"SEAT",CGRectMake(w-94,14,73,18),11,NO).textAlignment=NSTextAlignmentRight;
+        type(_stub,seat,CGRectMake(w-95,32,74,38),29,YES).textAlignment=NSTextAlignmentRight;
         [_stub addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(tear:)]];
         _stub.isAccessibilityElement=YES;_stub.accessibilityLabel=@"下拉撕票并收藏";
         _stub.accessibilityCustomActions=@[[[UIAccessibilityCustomAction alloc] initWithName:@"撕票" actionHandler:^BOOL(UIAccessibilityCustomAction *a){action();return YES;}]];
@@ -101,7 +119,7 @@ static void line(UIView *parent,CGFloat y){
     if(!(self=[super initWithFrame:CGRectMake(0,0,w,104)]))return nil;
     _action=[action copy];
     UIView *p=paper(self.bounds);p.userInteractionEnabled=NO;[self addSubview:p];
-    type(p,[NSString stringWithFormat:@"%@   /   %@",flightID(r),[r[@"torn"] boolValue]?@"飞行纪念":@"待撕票"],CGRectMake(17,8,w-32,22),12,YES);
+    type(p,[NSString stringWithFormat:@"%@   /   %@",flightID(r),[r[@"torn"] boolValue]?@"ARCHIVED":@"CLOUDFLIGHT"],CGRectMake(17,8,w-32,22),12,YES);
     type(p,r[@"route"],CGRectMake(17,31,w-72,33),20,YES);
     type(p,stamp(r[@"date"]),CGRectMake(17,67,w-44,24),13,NO);
     type(p,@"↗",CGRectMake(w-44,26,33,45),25,YES);

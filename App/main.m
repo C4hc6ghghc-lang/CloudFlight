@@ -78,7 +78,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
 - (UIStatusBarStyle)preferredStatusBarStyle {return UIStatusBarStyleLightContent;}
 - (void)viewDidLoad {
     [super viewDidLoad];
-    [Prefs registerDefaults:@{@"shine":@.72,@"density":@.58,@"opacity":@.68,@"clear":@YES,@"weather":@YES,@"cinema":@YES,@"elastic":@1,@"haptic":@YES,@"animate":@YES,@"volume":@.34,@"minutes":@25,@"from":@0,@"to":@1,@"task":@"自由专注"}];
+    [Prefs registerDefaults:@{@"nativeClear":@YES,@"weather":@YES,@"cinema":@YES,@"haptic":@YES,@"animate":@YES,@"volume":@.34,@"minutes":@25,@"from":@0,@"to":@1,@"task":@"自由专注"}];
     self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     _clock=(Clock){Boarding,(int)[Prefs integerForKey:@"minutes"]*60,0,0};
     NSDictionary *state=[Prefs dictionaryForKey:@"state"];
@@ -513,9 +513,9 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     _overlay.accessibilityViewIsModal=YES;
     [self.view addSubview:_overlay];
     _window.paused=YES;
-    UIVisualEffectView *veil=[[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
+    UIView *veil=[UIView new];
     veil.frame=b;
-    veil.backgroundColor=rgb(0x020509,.82);
+    veil.backgroundColor=rgb(0x08090B,1);
     [_overlay addSubview:veil];
     _width=MIN(460,b.size.width-48);
     CGFloat x=(b.size.width-_width)/2, top=MAX(self.view.safeAreaInsets.top,49)+12;
@@ -536,15 +536,10 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     _y=4;
     switch(page) {
         case Settings: {
-            [self button:@"轻触体验回弹" icon:@"sparkles" on:YES tap:^{}];
-            [self slider:@"玻璃浓度" key:@"opacity"];
-            [self slider:@"玻璃高光" key:@"shine"];
-            [self slider:@"着色浓度" key:@"density"];
-            [self slider:@"按压回弹" key:@"elastic"];
-            [self option:@"清透玻璃" key:@"clear"];
-            [self hint:@"玻璃浓度调到 0% 时会去掉叠加着色和高光，保留系统清透玻璃的自然折射。"];
-            if ([NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26,0,0}]) [self hint:@"使用系统 Liquid Glass。清透模式让更多云层透过按钮。"];
-            else [self hint:@"当前使用磨砂玻璃。升级到 iOS 26 可启用系统 Liquid Glass。"];
+            [self option:@"原生清透玻璃" key:@"nativeClear"];
+            if ([NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26,0,0}])
+                [self hint:@"开启时使用 iOS 26 的 Clear Glass，关闭时切换到系统常规玻璃。按钮未添加着色。"];
+            else [self hint:@"此系统使用无色透明按钮。原生 Liquid Glass 需要 iOS 26。"];
             [self option:@"按键振动" key:@"haptic"];
             [self option:@"追踪视角动画" key:@"animate"];
             [self option:@"在线天气" key:@"weather"];
@@ -556,10 +551,6 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
             [self option:@"飞行时保持亮屏" key:@"awake"];
             [self option:@"到达提醒" key:@"notify"];
             [self hint:@"如需屏蔽干扰，请在控制中心开启「专注模式」。系统的「减弱动态效果」和「降低透明度」优先于应用设置。"];
-            [self button:@"恢复玻璃默认值" icon:@"arrow.counterclockwise" on:NO tap:^{
-                for (NSString *key in @[@"shine",@"density",@"elastic",@"clear",@"opacity"]) [Prefs removeObjectForKey:key];
-                [w build:Settings]; [w refreshGlass];
-            }];
             break;
         }
         case Sounds: {
@@ -680,6 +671,14 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
                 for(UIView *v in ticket.subviews)for(UIGestureRecognizer *g in v.gestureRecognizers)
                     [_sheet.panGestureRecognizer requireGestureRecognizerToFail:g];
                 _y+=ticket.frame.size.height+14;
+                NSInteger sec=r[@"elapsed"]?[r[@"elapsed"] integerValue]:[r[@"minutes"] integerValue]*60;
+                [self hint:[NSString stringWithFormat:@"%@   ·   专注 %ld 分 %ld 秒",r[@"task"],(long)sec/60,(long)sec%60]];
+                if(r[@"start"]&&r[@"date"]){
+                    NSDateFormatter *dates=[NSDateFormatter new];
+                    dates.dateFormat=@"yyyy.MM.dd  HH:mm:ss";
+                    [self hint:[NSString stringWithFormat:@"起飞   %@\n抵达   %@",[dates stringFromDate:r[@"start"]],[dates stringFromDate:r[@"date"]]]];
+                }
+                if(![r[@"torn"] boolValue])[self hint:@"沿虚线向下拉动票根，收藏到飞行纪念。"];
             }
             if(page==Receipt)[self button:@"准备下一趟飞行" icon:@"airplane.departure" on:YES tap:^{[w reset];}];
             [self button:@"飞行纪念" icon:@"ticket" on:NO tap:^{[w open:Collection];}];
