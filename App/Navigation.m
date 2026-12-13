@@ -91,7 +91,7 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     [self viewForAnnotation:_plane].transform=CGAffineTransformMakeRotation(atan2(start.latitude-next.latitude,dx));
     if(fabs(_last-p)<.003&&p<1)return;
     _last=p;
-    if(_travelled)[self removeOverlay:_travelled];
+    if(_travelled){[self removeOverlay:_travelled];_travelled=nil;}
     if(p>0){
         CLLocationCoordinate2D pts[]={position(_a),_plane.coordinate};
         _travelled=[MKGeodesicPolyline polylineWithCoordinates:pts count:2];
@@ -104,7 +104,7 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
         r.strokeColor=rgb(0x75DDFF,.92);r.fillColor=rgb(0x50C9FF,.11);r.lineWidth=1.7;return r;
     }
     MKPolylineRenderer *r=[[MKPolylineRenderer alloc] initWithPolyline:(MKPolyline *)o];
-    r.lineWidth=o==_travelled?3.5:2.5;
+    r.lineWidth=o==_travelled?2.6:1.35;
     r.strokeColor=o==_travelled?rgb(0x63E5FF,1):ink(.93);
     if(o!=_travelled) r.lineDashPattern=@[@5,@4];
     return r;

@@ -190,11 +190,18 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     }
 #if TARGET_OS_SIMULATOR
     NSArray *args=NSProcessInfo.processInfo.arguments;
-    if ([args containsObject:@"-demoFlight"]) [self exerciseFlight];
+    if ([args containsObject:@"-demoFlight"]) {
+        [self exerciseFlight];
+        NSCAssert(_clock.phase==Flying,@"Failed to start return flight");
+    }
     if ([args containsObject:@"-demoGlass"]) [self open:Settings];
     if ([args containsObject:@"-demoRoute"]) { [self duration:60]; [self open:Route]; }
     if ([args containsObject:@"-demoPass"]) { [self exerciseFlight]; [self open:Receipt]; }
-    if ([args containsObject:@"-demoMap"]) { [self chooseMode:1]; [self expand]; }
+    if ([args containsObject:@"-demoMap"]||[args containsObject:@"-demoSatellite"]) {
+        [self reset]; [self duration:60]; [self primary];
+        _clock.deadline=now()+1710; _clock.start=_clock.segment=now()-1890;
+        [self chooseMode:[args containsObject:@"-demoMap"]?1:2]; [self expand];
+    }
     if ([args containsObject:@"-demoShelf"]) { [self collectFromTest]; }
     if ([args containsObject:@"-demoWindow"]) [self expand];
 #endif
@@ -261,6 +268,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
         windowScene.size.height=windowScene.size.width*1.39;
         windowScene.origin.y=CGRectGetMidY(scene)-windowScene.size.height*.5;
     }
+    _window.layer.cornerRadius=24;_window.clipsToBounds=YES;
     _window.frame=windowScene;_jet.frame=scene;_map.frame=scene;
     _expand.frame=CGRectMake(w-x-44,_wide?top+8:scene.origin.y+3,44,44);
     _weather.frame=CGRectMake(scene.origin.x+4,CGRectGetMaxY(scene)-16,scene.size.width-8,16);
@@ -323,6 +331,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
 - (void)reset {
     _clock=(Clock){Boarding,(int)[Prefs integerForKey:@"minutes"]*60,0,0};
     _selected=0;
+    [Prefs removeObjectForKey:@"pendingArrival"];
     [self save]; notifications(_clock); [self close]; [self update];
 }
 - (BOOL)checkArrival {

@@ -9,7 +9,8 @@
     id<MTLCommandQueue> _queue;
     CLLocationCoordinate2D _point,_previous;
     NSTimeInterval _last,_start;
-    float _cloud,_target,_wind,_rain;
+    float _cloud,_target,_wind,_rain,_drift;
+    double _previousFrame;
     NSURLSessionDataTask *_fetch;
     NSString *_report;
 }
@@ -35,7 +36,12 @@
     _pipe=[gpu newRenderPipelineStateWithDescriptor:descriptor error:&error];
     if(!_pipe){NSLog(@"Pipeline error: %@",error);return nil;}
     _queue=[gpu newCommandQueue];
+#if TARGET_OS_SIMULATOR
+    self.preferredFramesPerSecond=12;
+    self.contentScaleFactor=1.5;
+#else
     self.preferredFramesPerSecond=30;
+#endif
     self.delegate=self;
     return self;
 }
@@ -88,7 +94,10 @@
     double lat=_point.latitude*M_PI/180;
     double sun=sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(hour);
     _cloud+=.014*(_target-_cloud);
-    vector_float4 u[]={{(float)fmod(CACurrentMediaTime()-_start,86400),sun,-sin(hour)*cos(dec),view.drawableSize.width/MAX(1,view.drawableSize.height)},{_cloud,_wind,_rain,0}};
+    double frameTime=CACurrentMediaTime();
+    _drift+=MIN(1,frameTime-_previousFrame)*(.035+_wind*.001);
+    _previousFrame=frameTime;
+    vector_float4 u[]={{(float)fmod(CACurrentMediaTime()-_start,86400),sun,-sin(hour)*cos(dec),view.drawableSize.width/MAX(1,view.drawableSize.height)},{_cloud,_drift,_rain,0}};
     id<MTLCommandBuffer> cmd=[_queue commandBuffer];
     id<MTLRenderCommandEncoder> enc=[cmd renderCommandEncoderWithDescriptor:pass];
     [enc setRenderPipelineState:_pipe];[enc setFragmentBytes:u length:sizeof(u) atIndex:0];

@@ -27,8 +27,15 @@ capture() {
   local name="$1"
   shift
   sim launch "$udid" "$id" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN "$@"
-  sleep 11
-  sim io "$udid" screenshot "build/$name.png"
+  sleep 12
+  for attempt in 1 2 3 4; do
+    sim io "$udid" screenshot "build/$name.png"
+    # A blank launch screen with only the status bar is about 70 KB on this device.
+    if [[ $(stat -f %z "build/$name.png") -gt 180000 ]]; then break; fi
+    echo "Still waiting for the first rendered frame of $name"
+    sleep 9
+  done
+  test "$(stat -f %z "build/$name.png")" -gt 180000
   sim terminate "$udid" "$id"
 }
 capture Boarding
@@ -41,6 +48,7 @@ capture Window -demoWindow
 capture Route -demoRoute
 capture Flying -demoFlight
 capture Map -demoMap
+capture Satellite -demoSatellite
 capture Ticket -demoPass
 capture Collection -demoShelf
 capture Glass -demoGlass
