@@ -43,8 +43,8 @@
 | --- | --- | --- |
 | ![选航线](Screenshots/Route.png) | ![地图](Screenshots/Map.png) | ![卫星](Screenshots/Satellite.png) |
 
-| 登机牌 | 飞行纪念 |
-| --- | --- |
-| ![登机牌](Screenshots/Ticket.png) | ![收藏](Screenshots/Collection.png) |
+| 登机牌 | 飞行纪念 | 玻璃设置 |
+| --- | --- | --- |
+| ![登机牌](Screenshots/Ticket.png) | ![收藏](Screenshots/Collection.png) | ![清透玻璃](Screenshots/Glass.png) |
 
 [起飞短片](Resources/Takeoff.mp4) · [降落短片](Resources/Landing.mp4) · [构建验证](https://github.com/C4hc6ghghc-lang/CloudFlight/actions/runs/49097284696)
