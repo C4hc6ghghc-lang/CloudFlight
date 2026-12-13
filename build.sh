@@ -12,7 +12,7 @@ case "$sdk" in
 esac
 rm -rf "$app"
 mkdir -p "$app"
-cp App/Info.plist Resources/{Sky.png,PrivacyInfo.xcprivacy} "$app"
+cp App/Info.plist Resources/{PrivacyInfo.xcprivacy,Outside.metal,Airports.tsv} Resources/*.mp4 "$app"
 for scale in 2 3; do
   size=$((60*scale))
   dest="$app/Icon60@${scale}x.png"
@@ -23,7 +23,7 @@ for scale in 2 3; do
   fi
 done
 flags=(-target "$target" -O2 -fobjc-arc -Wall -Wno-deprecated-declarations)
-libs=(-framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework SceneKit -framework AVFoundation -framework UserNotifications)
+libs=(-framework Metal -framework MetalKit -framework MapKit -framework CoreLocation -framework CoreImage -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework SceneKit -framework AVFoundation -framework UserNotifications)
 if [[ $(uname) == Darwin ]]; then
   xcodebuild -version
   platform=iPhoneOS

@@ -1,0 +1,16 @@
+#import <MapKit/MapKit.h>
+#import "Glass.h"
+
+NSInteger portCount(void);
+NSString *airport(NSInteger index, BOOL city);
+CLLocationCoordinate2D position(NSInteger index);
+double distanceKm(NSInteger from, NSInteger to);
+CLLocationCoordinate2D waypoint(NSInteger from, NSInteger to, double progress);
+double radiusKm(NSInteger minutes, NSInteger speed);
+@interface FlightMap : MKMapView <MKMapViewDelegate>
+- (void)showFrom:(NSInteger)a to:(NSInteger)b radius:(double)radius;
+- (void)progress:(double)progress;
+@end
+@interface Planner : UIView
+- (instancetype)initWithFrame:(CGRect)frame minutes:(NSInteger)minutes speed:(NSInteger)speed done:(void(^)(NSInteger,NSInteger))done;
+@end

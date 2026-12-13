@@ -1,5 +1,8 @@
 // Only included in the simulator target.
 - (void)exerciseFlight {
+    NSCAssert(portCount()>49000,@"Airport data missing");
+    NSCAssert(distanceKm(0,1)>1650 && distanceKm(0,1)<1900,@"PVG → HND distance");
+    NSCAssert(fabs(radiusKm(60,1)-850)<.01,@"Range");
     [self reset];
     NSUInteger initial=_history.count;
     [_presets[2] sendActionsForControlEvents:UIControlEventTouchUpInside];
@@ -13,10 +16,17 @@
     NSCAssert(_clock.phase==Holding && _clock.held>2690,@"Pause failed");
     [_start sendActionsForControlEvents:UIControlEventTouchUpInside];
     NSCAssert(_clock.phase==Flying,@"Resume failed");
-    _clock.deadline=now()-1;
+    _clock.start=_clock.segment=now()-2700;
+    _clock.deadline=now()-.2;
     [self tick]; [self tick];
     NSCAssert(_clock.phase==Arrived && _history.count==initial+1,@"Landing failed");
     [self reset];
     [self duration:25];
     [self primary];
+}
+- (void)collectFromTest {
+    if(!_history.count)[self exerciseFlight];
+    [self open:Receipt];[self collect];
+    NSCAssert([_history[0][@"torn"] boolValue],@"Collection failed");
+    [self open:Collection];
 }

@@ -21,5 +21,13 @@ int main(void) {
         toggleFlight(&c,1+minutes*60);
         assert(c.phase==Arrived);
     }
+    Clock fast={Boarding,3600};
+    toggleFlight(&fast,1000);
+    setSpeed(&fast,5,1600);
+    assert(fast.deadline==2200 && secondsLeft(fast,1600)==3000);
+    toggleFlight(&fast,1800);
+    setSpeed(&fast,2,1900);
+    toggleFlight(&fast,2000);
+    assert(fast.deadline==3000 && land(&fast,3001) && fast.logged==1800);
     puts("Clock OK (180 durations, pause, resume, expiry and duplicate landing)");
 }

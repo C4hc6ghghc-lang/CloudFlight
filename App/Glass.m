@@ -65,8 +65,14 @@
     _elasticity = [Prefs doubleForKey:@"elastic"];
     BOOL solid = UIAccessibilityIsReduceTransparencyEnabled();
     BOOL clear = [Prefs boolForKey:@"clear"];
-    unsigned base = self.destructive ? 0xA82B47 : self.accent ? 0x116DD9 : self.chosen ? 0x248DDF : 0x142548;
-    UIColor *tint = rgb(base,solid ? 1 : (self.accent||self.destructive||self.chosen ? .42+.45*d : .08+.46*d));
+    unsigned base = self.destructive ? 0xA82B47 : self.accent ? 0x285677 : self.chosen ? 0x34556D : 0x0A1420;
+    CGFloat opacity=[Prefs doubleForKey:@"opacity"];
+    CGFloat amount=opacity*d*(self.accent||self.destructive||self.chosen ? 1 : .64);
+    UIColor *tint = solid?rgb(base,1):(amount>.001?rgb(base,amount):nil);
+    if(!solid&&opacity<.1)clear=YES;
+    s*=opacity;
+    self.caption.textColor=self.glyph.tintColor=self.chosen?rgb(0xA8EBFF,1):White;
+    _material.alpha=1;
     UIVisualEffect *effect = nil;
     if (!solid) {
 #if __has_include(<UIKit/UIGlassEffect.h>)
@@ -88,10 +94,11 @@
 #if __has_include(<UIKit/UIGlassEffect.h>)
     if (@available(iOS 26.0,*)) _material.cornerConfiguration = UICornerConfiguration.capsuleConfiguration;
 #endif
+    if(!effect&&!solid&&opacity<.15)_material.effect=nil;
     _light.colors = @[(id)ink(.24*s).CGColor,(id)ink(.02*s).CGColor,(id)rgb(0x9EDFFF,.14*s).CGColor];
-    _rim.colors = @[(id)ink(.15+.77*s).CGColor,(id)ink(.08+.14*s).CGColor,(id)ink(.07*s).CGColor,(id)ink(.12+.41*s).CGColor];
+    _rim.colors = @[(id)ink(.77*s).CGColor,(id)ink(.2*s).CGColor,(id)ink(.07*s).CGColor,(id)ink(.45*s).CGColor];
     _outline.lineWidth = self.chosen ? 1.65 : .45+.65*s;
-    self.layer.shadowOpacity = .15+.18*s;
+    self.layer.shadowOpacity = .23*s;
     self.accessibilityTraits = UIAccessibilityTraitButton | (self.chosen ? UIAccessibilityTraitSelected : 0);
     [self setNeedsLayout];
 }

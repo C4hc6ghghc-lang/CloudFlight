@@ -27,11 +27,21 @@ capture() {
   local name="$1"
   shift
   sim launch "$udid" "$id" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN "$@"
-  sleep 9
+  sleep 11
   sim io "$udid" screenshot "build/$name.png"
   sim terminate "$udid" "$id"
 }
 capture Boarding
-capture Glass -demoGlass
+container=$(xcrun simctl get_app_container "$udid" "$id" data)
+if [[ -f "$container/Documents/shader-error.txt" ]]; then
+  cat "$container/Documents/shader-error.txt"
+  exit 1
+fi
+capture Window -demoWindow
+capture Route -demoRoute
 capture Flying -demoFlight
+capture Map -demoMap
+capture Ticket -demoPass
+capture Collection -demoShelf
+capture Glass -demoGlass
 sim shutdown "$udid"

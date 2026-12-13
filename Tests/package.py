@@ -26,5 +26,9 @@ with zipfile.ZipFile("build/CloudFlight-unsigned.ipa") as package:
     for scale in (2, 3):
         png = read(f"Icon60@{scale}x.png")
         assert struct.unpack_from(">II", png, 16) == (60*scale,)*2
-    assert read("Sky.png").startswith(b"\x89PNG")
+    assert read("Airports.tsv").count(b"\n")>49000
+    assert b"windowMain" in read("Outside.metal")
+    for name in ["Takeoff", "Landing"]:
+        for suffix in ["", "-HD"]:
+            assert read(name+suffix+".mp4")[4:8] == b"ftyp"
     print("Package OK: arm64 iPhone, iOS 16+, icons, executable and metadata")
