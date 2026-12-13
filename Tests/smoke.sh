@@ -30,12 +30,11 @@ capture() {
   sleep 12
   for attempt in 1 2 3 4; do
     sim io "$udid" screenshot "build/$name.png"
-    # A blank launch screen with only the status bar is about 70 KB on this device.
-    if [[ $(stat -f %z "build/$name.png") -gt 180000 ]]; then break; fi
+    if python3 Tests/frame.py "build/$name.png"; then break; fi
     echo "Still waiting for the first rendered frame of $name"
     sleep 9
   done
-  test "$(stat -f %z "build/$name.png")" -gt 180000
+  python3 Tests/frame.py "build/$name.png"
   sim terminate "$udid" "$id"
 }
 capture Boarding
