@@ -12,7 +12,7 @@ case "$sdk" in
 esac
 rm -rf "$app"
 mkdir -p "$app"
-cp App/Info.plist Resources/{PrivacyInfo.xcprivacy,Outside.metal,Runways.tsv,Zones.txt,Airports.tsv} Resources/*.mp4 "$app"
+cp App/Info.plist Resources/{PrivacyInfo.xcprivacy,Outside.metal,Examples.tsv,Examples.json,Runways.tsv,Zones.txt,Airports.tsv} Resources/*.mp4 "$app"
 for scale in 2 3; do
   size=$((60*scale))
   dest="$app/Icon60@${scale}x.png"

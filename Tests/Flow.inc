@@ -4,6 +4,7 @@
     NSCAssert(portCount()>49000&&fabs(radiusKm(60)-850)<.01,@"Airport data or range");
     NSCAssert([NSClassFromString(@"FlightServices") respondsToSelector:@selector(sync:)],@"Services");
     NSCAssert([airportZone(@"CA-GIG").name isEqual:@"America/Edmonton"],@"Canada zone");
+    NSCAssert([airportZone(@"URC") secondsFromGMT]==8*3600,@"Airline time in Xinjiang");
     NSCAssert([airportZone(@"GIG").name isEqual:@"America/Sao_Paulo"],@"Brazil zone");
     [self setAppearance:1];NSCAssert(flightSun(position(0),NULL)>.4,@"Day");
     [self setAppearance:2];NSCAssert(flightSun(position(0),NULL)<-.2,@"Night");
@@ -22,6 +23,9 @@
     [self reserve:f];
     NSCAssert(_clock.phase==Waiting&&_page==CheckIn&&_clock.logged==0,@"Early check-in");
     NSCAssert(_path.length>11500&&_path.ends==2,@"Long route with runways");
+    NSArray<MKGeodesicPolyline *> *partial=[_path linesThrough:.6 travelled:YES];
+    NSCAssert([partial.firstObject.title isEqual:@"estimate"],@"Do not imply a verified departure runway");
+    NSCAssert([partial.lastObject.subtitle isEqual:@"flown"],@"Highlight progress");
     NSCAssert([[Prefs dictionaryForKey:@"state"][@"ticket"][@"number"] isEqual:@"MU587"],@"Restorable");
     _clock.start=now()-40;_clock.deadline=_clock.start+53700;[self tick];
     NSCAssert(_clock.phase==Flying&&_clock.duration==53700,@"Departure");
@@ -47,7 +51,9 @@
     _ticket=[[self referenceFlight] mutableCopy];
     [Prefs setInteger:airportIndex(@"JFK") forKey:@"to"];
     [self rebuildPath];_ticket[@"passenger"]=@"YUN / HANG";
-    _clock=(Clock){.phase=Waiting,.duration=53700,.start=now()+4490,.deadline=now()+58190};
+    double start=[_ticket[@"start"] timeIntervalSince1970];
+    if(start<now()+90)start=now()+4490;
+    _clock=(Clock){.phase=Waiting,.duration=53700,.start=start,.deadline=start+53700};
     if([args containsObject:@"-demoCheck"]){[self update];[self open:CheckIn];return;}
     if([args containsObject:@"-demoWait"]){[self update];return;}
     _clock.start=now()-21200;_clock.deadline=_clock.start+53700;

@@ -56,9 +56,8 @@ capture Schedule -demoSchedule
 capture CheckIn -demoCheck -trip -demoDay
 capture Waiting -demoWait -trip
 capture Route -demoRoute
-# Probe the public parsers when the runner can reach the same dated public pages.
-curl -fsSL --max-time 12 'https://www.flightsfrom.com/PVG/departures?departureDate=2026-12-15' -o "$container/Documents/board.html" || true
-curl -fsSL --max-time 12 'https://www.flightroutes.com/PVG-JFK' -o "$container/Documents/history.html" || true
+# Optional check of the alternative source. Fixed dated fixtures test all parsers offline.
+curl -fsSL --max-time 12 'https://www.flightstats.com/v2/flight-tracker/departures/PVG?year=2026&month=12&date=15&hour=6' -o "$container/Documents/backup.html" || true
 capture Flying -demoFlight -trip
 cat "$container/Documents/source-check.txt"
 capture Map -demoMap -trip -demoDay

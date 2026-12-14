@@ -7,6 +7,13 @@ int main(void) {
         assert(secondsLeft(c,999999)==60*minutes);
         toggleFlight(&c,1000);
         assert(secondsLeft(c,990)==c.duration);
+        double previous=0;
+        for(int step=0;step<=1000;step++){
+            double f=distanceFraction(c,1000+c.duration*(step/1000.));
+            assert(f>=previous&&f<=1);
+            previous=f;
+        }
+        assert(previous==1.);
         toggleFlight(&c,1023.125);
         assert(c.phase==Holding && secondsLeft(c,70000)==c.duration-23.125);
         assert(!land(&c,70000));
@@ -29,6 +36,8 @@ int main(void) {
     toggleFlight(&trip,start-10);
     assert(trip.phase==Waiting && secondsLeft(trip,start-30)==53700);
     assert(depart(&trip,start+60)&&secondsLeft(trip,start+60)==53640);
+    assert(distanceFraction(trip,start+60)*12000<2.0);
+    assert(distanceFraction(trip,start+53700)==1.);
     assert(!depart(&trip,start+100)&&!land(&trip,end-1));
     assert(land(&trip,end)&&trip.logged==53700);
     trip=(Clock){Boarding};

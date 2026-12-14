@@ -50,7 +50,7 @@ static void notifications(Clock clock) {
         [center addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"departure" content:message trigger:trigger] withCompletionHandler:nil];
     }
     UNMutableNotificationContent *c=[UNMutableNotificationContent new];
-    c.title=@"航班已抵达";
+    c.title=@"专注航程已抵达";
     c.body=[NSString stringWithFormat:@"%@ · 航程已完成，休息一下吧。",[Prefs stringForKey:@"task"]];
     c.sound=UNNotificationSound.defaultSound;
     UNTimeIntervalNotificationTrigger *t=[UNTimeIntervalNotificationTrigger triggerWithTimeInterval:MAX(1,clock.deadline-now()) repeats:NO];
@@ -143,7 +143,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
     if(_clock.phase==Boarding)_clock.duration=(int)estimatedMinutes(a,b)*60;
 }
 - (NSString *)traceLabel{
-    if(_ticket[@"trackDay"])return [NSString stringWithFormat:@"%@ 历史航迹 · 两端估算",_ticket[@"trackDay"]];
+    if(_ticket[@"trackDay"])return [NSString stringWithFormat:@"%@ 历史 · 虚线估算",_ticket[@"trackDay"]];
     if(_fetch)return @"正在查询历史航迹";
     return _path.ends==2?@"按跑道方向估算航迹":@"航迹估算 · 跑道资料不全";
 }
@@ -370,7 +370,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
 
     CGFloat head=top+52;
     CGFloat size=compact?48:MIN(74,w*.18);
-    _time.font=[UIFont monospacedDigitSystemFontOfSize:size weight:UIFontWeightLight];
+    _time.font=[UIFont monospacedDigitSystemFontOfSize:(_clock.phase!=Boarding&&_clock.phase!=Arrived?size*.85:size) weight:UIFontWeightLight];
     _time.frame=CGRectMake(x,head,width*.63,size*1.16);
     _time.textAlignment=NSTextAlignmentLeft;
     CGFloat taskW=width*.37;
@@ -382,7 +382,13 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
     if(_wide){
         _time.frame=CGRectMake(x,top,width-56,62);
         _time.font=[UIFont monospacedDigitSystemFontOfSize:44 weight:UIFontWeightLight];
-        scene=CGRectMake(0,top+62,w,MAX(1,my-top-76));
+        BOOL caption=_mode!=0;
+        if(caption){
+            _status.frame=CGRectMake(x,top+59,width,18);
+            _status.font=font(12,UIFontWeightMedium);
+        }
+        CGFloat height=caption?82:62;
+        scene=CGRectMake(0,top+height,w,MAX(1,my-top-height-14));
     }
     CGRect windowScene=scene;
     if(_wide&&windowScene.size.height>windowScene.size.width*1.39){
@@ -393,9 +399,9 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
     _window.frame=windowScene;
     BOOL resized=!CGSizeEqualToSize(_map.bounds.size,scene.size);
     _map.frame=scene;
-    if(_map&&!_map.hidden&&resized&&!_map.trackAircraft){
+    if(_map&&!_map.hidden&&resized&&!_map.trackAircraft&&_lastFrom>=0&&_lastTo>=0){
         [_map showFrom:_lastFrom to:_lastTo radius:0];
-        [_map progress:1-secondsLeft(_clock,now())/MAX(1,_clock.duration)];
+        [_map progress:distanceFraction(_clock,now())];
     }
     _expand.frame=CGRectMake(w-x-44,_wide?top+8:scene.origin.y+3,44,44);
     _weather.frame=CGRectMake(scene.origin.x+4,CGRectGetMaxY(scene)-16,scene.size.width-8,16);
@@ -432,6 +438,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
         if(a!=_lastFrom||b!=_lastTo){[_map showFrom:a to:b radius:0];_lastFrom=a;_lastTo=b;}
     }
     _map.hidden=!maps;
+    _status.hidden=_wide&&!maps;
     BOOL simple=[Prefs boolForKey:@"simple"]&&!_wide;
     BOOL tracking=_clock.phase==Flying||_clock.phase==Holding;
     _follow.hidden=!maps||!tracking;
@@ -509,7 +516,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
         _status.text=[NSString stringWithFormat:@"%@ · 当地时间   /   %@",_from.text,airportTime(NSDate.date,_left.text,@"MM 月 dd 日")];
     }else if(waiting){
         _time.text=format(ceil(MAX(0,_clock.start-time)));
-        _status.text=[NSString stringWithFormat:@"%@   ·   距计划出发",_ticket[@"number"]];
+        _status.text=[NSString stringWithFormat:@"%@  ·  距计划出发%@",_ticket[@"number"],_mode==0?@"":[@"  ·  " stringByAppendingString:[self traceLabel]]];
         _waiting.text=[NSString stringWithFormat:@"已值机    ·    距出发 %@",_time.text];
         _eta.text=[NSString stringWithFormat:@"%@  %@  ·  %@ 出发\n航程 %@",_ticket[@"airline"],_ticket[@"number"],airportTime(_ticket[@"start"],_left.text,@"MM/dd HH:mm"),elapsedLabel(_clock.duration)];
     }else if(_clock.phase==Flying){
@@ -518,10 +525,11 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
         _status.text=[NSString stringWithFormat:@"%@  %@  ·  %@",_ticket[@"number"]?:@"",stage,[self traceLabel]];
     }
     double f=1-left/_clock.duration;
-    CLLocationCoordinate2D here=[_path point:f];
+    double displacement=distanceFraction(_clock,time);
+    CLLocationCoordinate2D here=[_path point:displacement];
     if(_mode==0&&_active)[_window observe:here];
     if(_mode!=0){
-        [_map progress:f];
+        [_map progress:displacement];
         if(_clock.phase==Flying&&time-_guideTime>6){_nearby=cityContext(here);_guideTime=time;}
         if(_clock.phase==Flying&&_nearby){_eta.text=_nearby;_eta.font=font(12,UIFontWeightMedium);}
         if(ready)_status.text=[NSString stringWithFormat:@"%@ 当地时间   ·   %@",_from.text,[self traceLabel]];
@@ -718,9 +726,16 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
                 if(freeStart)[w primary];else [w close];
             }];
             if(waiting)[self hint:@"已保存登机牌。计划出发时自动开始计时，候机时间不计入专注。起飞前可在首页取消。"];
-            if(_ticket[@"scheduled"])[self hint:@"FlightsFrom 公布时刻 · 出发和抵达均按机场当地时间显示。这里的值机仅用于专注，不会向航空公司提交信息。"];
+            if(_ticket[@"scheduled"])[self hint:[NSString stringWithFormat:@"%@ · 两地均按机场当地时间显示。值机仅用于专注，不会向航司提交信息。",_ticket[@"source"]?:@"FlightsFrom 计划时刻"]];
             else [self hint:@"本航程按巡航速度及起降余量估算时长，未关联航司班次。"];
             if(waiting||freeStart)[self button:@"设置乘机名" icon:@"person" on:NO tap:^{[w open:Passenger];}];
+            if([_ticket[@"scheduled"] boolValue]){
+                NSString *url=[NSString stringWithFormat:@"https://www.flightsfrom.com/%@/departures?departureDate=%@",_ticket[@"a"],_ticket[@"day"]];
+                if([_ticket[@"source"] isEqual:@"FlightStats"])url=alternateURL(_ticket[@"a"],_ticket[@"day"],[_ticket[@"local"] integerValue]);
+                [self button:@"查看公开时刻表" icon:@"arrow.up.right" on:NO tap:^{
+                    [UIApplication.sharedApplication openURL:[NSURL URLWithString:url] options:@{} completionHandler:nil];
+                }];
+            }
             break;
         }
         case Passenger:{
@@ -782,8 +797,8 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
             [self hint:@"Open-Meteo 提供当前天气模型数据。仅发送虚拟航段的粗略经纬度。日夜由航段位置和当前时间计算。"];
             [self option:@"旧版通用起降短片" key:@"legacyClips"];
             [self option:@"兼容视频 · 1080p" key:@"hd"];
-            [self hint:@"地图按航班号查询 FlightRoutes 历史记录，缺失部分按跑道和机场位置推算。跟随时会自动拉近查看起降。旧版短片使用通用机场，默认关闭。"];
-            [self hint:@"航班列表按出发地当地时间读取 FlightsFrom 的计划时刻，不含临时变动。自主航程按每小时 850 公里加起降余量估算。"];
+            [self hint:@"地图按航班号查询 FlightRoutes 历史记录。实线代表历史采样段，虚线代表起降及缺失部分的估算。跟随时会自动拉近查看起降。旧版短片使用通用机场，默认关闭。"];
+            [self hint:@"航班列表按出发地当地时间读取 FlightsFrom、FlightStats 或离线节选的计划时刻，不含临时变动。自主航程按每小时 850 公里加起降余量估算。"];
             [self option:@"飞行时保持亮屏" key:@"awake"];
             [self option:@"出发和到达提醒" key:@"notify"];
             [self hint:@"系统的「减弱动态效果」和「降低透明度」优先于应用设置。"];
@@ -881,7 +896,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, FlightList, Route, Tas
                     [_sheet.panGestureRecognizer requireGestureRecognizerToFail:g];
                 _y+=ticket.frame.size.height+14;
                 NSInteger sec=r[@"elapsed"]?[r[@"elapsed"] integerValue]:[r[@"minutes"] integerValue]*60;
-                [self hint:[NSString stringWithFormat:@"%@   ·   专注 %ld 分 %ld 秒",r[@"task"],(long)sec/60,(long)sec%60]];
+                [self hint:[NSString stringWithFormat:@"%@   ·   专注 %@",r[@"task"],sec>=3600?elapsedLabel(sec):[NSString stringWithFormat:@"%ld 分 %ld 秒",(long)sec/60,(long)sec%60]]];
                 if(r[@"start"]&&r[@"date"]){
                     NSDateFormatter *dates=[NSDateFormatter new];
                     dates.dateFormat=@"yyyy.MM.dd  HH:mm:ss";

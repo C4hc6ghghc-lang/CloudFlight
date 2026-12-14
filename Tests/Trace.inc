@@ -12,16 +12,26 @@
     NSString *source=[NSString stringWithFormat:@"let routes = %@;",table];
     NSDictionary *track=parseRoute(source,f);
     NSCAssert([track[@"samples"] count]>20,@"Track normalization failed");
-    [f addEntriesFromDictionary:track];
+    NSDictionary *published=exampleTrack(f);
+    NSCAssert([published[@"samples"] count]>50,@"Check offline reference");
+    [f addEntriesFromDictionary:published];
     return f;
 }
 // Optional external check, in the simulator's private container. Never load fixture data on device.
 - (void)testSourcePages{
     NSString *directory=[NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
-    NSString *table=[NSString stringWithContentsOfFile:[directory stringByAppendingPathComponent:@"board.html"] encoding:NSUTF8StringEncoding error:nil];
-    NSString *history=[NSString stringWithContentsOfFile:[directory stringByAppendingPathComponent:@"history.html"] encoding:NSUTF8StringEncoding error:nil];
-    NSArray *rows=parseBoard(table,@"PVG",@"2026-12-15");
-    NSDictionary *route=parseRoute(history,@{@"a":@"PVG",@"b":@"JFK",@"number":@"MU587",@"day":@"2026-12-15"});
-    NSString *log=[NSString stringWithFormat:@"Dated source verification: %lu PVG departures, %lu historical coordinates, %@\n",(unsigned long)rows.count,(unsigned long)[route[@"samples"] count],route[@"trackDay"]?:@"no trace"];
+    NSString *backup=[NSString stringWithContentsOfFile:[directory stringByAppendingPathComponent:@"backup.html"] encoding:NSUTF8StringEncoding error:nil];
+    NSArray *rows=parseAlternative(backup,@"PVG",@"2026-12-15");
+    NSString *fixture=@"__NEXT_DATA__ = {\"props\":{\"initialState\":{\"flightTracker\":{\"route\":{\"header\":{\"departureAirport\":{\"iata\":\"PVG\"}},\"flights\":[{\"sortTime\":\"2026-12-15T03:30:00.000Z\",\"departureTime\":{\"time24\":\"11:30\"},\"arrivalTime\":{\"time24\":\"13:25\"},\"carrier\":{\"fs\":\"MU\",\"name\":\"China Eastern Airlines\",\"flightNumber\":\"587\"},\"airport\":{\"fs\":\"JFK\"}}]}}}}};__NEXT_LOADED_PAGES__=[];";
+    NSArray *parsed=parseAlternative(fixture,@"PVG",@"2026-12-15");
+    NSCAssert([parsed.firstObject[@"minutes"] integerValue]==895,@"Alternative source UTC");
+    NSCAssert(!parseAlternative(fixture,@"PVG",@"2026-12-16").count,@"Reject wrong date");
+    NSArray *offline=datedExamples(@"PVG",@"2026-12-15");
+    NSCAssert(offline.count>20,@"Bundled departures");
+    NSCAssert(!datedExamples(@"PVG",@"2027-12-15").count,@"Never repeat a dated flight");
+    BOOL ok=NO;
+    for(NSDictionary *row in offline)if([row[@"number"] isEqual:@"MU587"]&&[row[@"minutes"] intValue]==895)ok=YES;
+    NSCAssert(ok,@"Offline long haul duration");
+    NSString *log=[NSString stringWithFormat:@"Dated source verification: %lu FlightStats departures, %lu offline PVG departures, MU587 time verified\n",(unsigned long)rows.count,(unsigned long)offline.count];
     [log writeToFile:[directory stringByAppendingPathComponent:@"source-check.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }

@@ -43,3 +43,15 @@ static inline void toggleFlight(Clock *c,double now) {
         c->phase=Flying;
     }
 }
+
+// Smooth the map position only. Schedule, focus time and live countdown all stay at 1:1.
+static inline double distanceFraction(Clock c,double time) {
+    double duration=fmax(1,c.duration);
+    double elapsed=fmin(duration,fmax(0,duration-secondsLeft(c,time)));
+    double up=fmin(235.,duration*.17),down=fmin(205.,duration*.16);
+    double span=duration-(up+down)/2.;
+    if(elapsed<up)return elapsed*elapsed/(2*up*span);
+    double left=duration-elapsed;
+    if(left<down)return 1.-left*left/(2*down*span);
+    return (elapsed-up*.5)/span;
+}

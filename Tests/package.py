@@ -27,6 +27,7 @@ with zipfile.ZipFile("build/CloudFlight-unsigned.ipa") as package:
     for scale in (2, 3):
         png = read(f"Icon60@{scale}x.png")
         assert struct.unpack_from(">II", png, 16) == (60*scale,)*2
+    assert b"MU587" in read("Examples.json") and b"2026-12-15\tPVG\tJFK\tMU587" in read("Examples.tsv")
     assert read("Runways.tsv").count(b"\n")>8000
     fields=read("Airports.tsv").splitlines()
     assert len({line.split(b"\t",1)[0] for line in fields}) == len(fields) > 49000

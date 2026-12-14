@@ -52,7 +52,7 @@ static BOOL threshold(NSInteger field,Coord toward,Coord *outer,Coord *inner){
 @implementation AirPath {
     Coord *_points;
     double *_dist;
-    NSInteger _count;
+    NSInteger _count,_firstSample,_lastSample;
 }
 - (void)dealloc {free(_dist);free(_points);}
 - (void)append:(Coord)c{
@@ -91,8 +91,9 @@ static BOOL threshold(NSInteger field,Coord toward,Coord *outer,Coord *inner){
         Coord ctrl=step(first,bearing(far,first),MIN(14,km(first,out)*.5));
         for(int i=1;i<16;i++){double t=i/16.;[self append:between(between(first,ctrl,t),between(ctrl,out,t),t)];}
     }
-    [self append:out];
+    [self append:out];_firstSample=_count-1;
     for(NSArray *v in middle)[self append:coord([v[0] doubleValue],[v[1] doubleValue])];
+    _lastSample=n?_count-1:_firstSample;
     [self append:approach];
     if(arr){
         Coord ctrl=step(last,bearing(near,last),MIN(17,km(last,approach)*.55));
@@ -113,12 +114,24 @@ static BOOL threshold(NSInteger field,Coord toward,Coord *outer,Coord *inner){
     double t=(f*_length-_dist[i-1])/(_dist[i]-_dist[i-1]);
     return between(_points[i-1],_points[i],t);
 }
-- (MKGeodesicPolyline *)line:(double)f{
-    if(f>=1)return [MKGeodesicPolyline polylineWithCoordinates:_points count:_count];
-    NSInteger i=[self indexAt:f];
-    Coord save=_points[i];_points[i]=[self point:f];
-    MKGeodesicPolyline *line=[MKGeodesicPolyline polylineWithCoordinates:_points count:i+1];
-    _points[i]=save;return line;
+- (BOOL)hasSampleSegment:(NSInteger)i {
+    return i>_firstSample && i<=_lastSample && _dist[i]-_dist[i-1]<=180.;
+}
+- (NSArray<MKGeodesicPolyline *> *)linesThrough:(double)f travelled:(BOOL)travelled {
+    if(f<=0)return @[];
+    NSInteger stop=[self indexAt:f];
+    Coord saved=_points[stop];_points[stop]=[self point:f];
+    NSMutableArray *out=[NSMutableArray array];
+    NSInteger first=0;
+    for(NSInteger i=1;i<=stop;i++){
+        BOOL recorded=[self hasSampleSegment:i];
+        if(i==stop||recorded!=[self hasSampleSegment:i+1]){
+            MKGeodesicPolyline *line=[MKGeodesicPolyline polylineWithCoordinates:_points+first count:i-first+1];
+            line.title=recorded?@"sample":@"estimate";line.subtitle=travelled?@"flown":@"planned";
+            if(line)[out addObject:line];first=i;
+        }
+    }
+    _points[stop]=saved;return out;
 }
 @end
 NSInteger estimatedMinutes(NSInteger a,NSInteger b){

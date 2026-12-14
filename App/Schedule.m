@@ -21,10 +21,98 @@ static NSInteger wallMinute(NSString *time){
     if(time.length!=5||!matches(time,@"^([01][0-9]|2[0-3]):[0-5][0-9]$").count)return -1;
     return time.integerValue*60+[time substringFromIndex:3].integerValue;
 }
+static NSDictionary *carrierNames(void){
+    static NSDictionary *names;static dispatch_once_t once;
+    dispatch_once(&once,^{names=@{@"MU":@"中国东方航空",@"CA":@"中国国际航空",@"CZ":@"中国南方航空",@"HO":@"吉祥航空",@"9C":@"春秋航空",@"FM":@"上海航空",@"HU":@"海南航空",@"ZH":@"深圳航空",@"MF":@"厦门航空",@"3U":@"四川航空",@"CX":@"国泰航空",@"TG":@"泰国航空",@"BR":@"长荣航空",@"CI":@"中华航空",@"JL":@"日本航空",@"NH":@"全日空",@"SQ":@"新加坡航空",@"KE":@"大韩航空",@"OZ":@"韩亚航空",@"BA":@"英国航空",@"DL":@"达美航空",@"UA":@"美联航",@"AA":@"美国航空",@"AF":@"法国航空",@"LH":@"汉莎航空",@"EK":@"阿联酋航空",@"QR":@"卡塔尔航空"};});
+    return names;
+}
+static NSString *stringValue(id value){
+    return [value isKindOfClass:NSString.class]?value:@"";
+}
+static NSDictionary *rowValue(NSString *a,NSString *b,NSString *num,NSString *company,NSString *day,
+                              NSString *start,NSString *arrival,NSDate *dep,NSString *source){
+    NSInteger dest=airportIndex(b),o=airportIndex(a);
+    if(dest==NSNotFound||o==NSNotFound||dest==o||!dep||wallMinute(arrival)<0||wallMinute(start)<0||
+        !matches(num,@"^[A-Z0-9]{2}[0-9]{1,5}[A-Z]?$").count)return nil;
+    if(![airportTime(dep,a,@"yyyy-MM-dd HH:mm") isEqual:[NSString stringWithFormat:@"%@ %@",day,start]])return nil;
+    NSTimeZone *zone=airportZone(b);
+    NSInteger off=[zone secondsFromGMTForDate:[dep dateByAddingTimeInterval:estimatedMinutes(o,dest)*60]]/60;
+    NSInteger mins=(wallMinute(arrival)-off-(NSInteger)floor(dep.timeIntervalSince1970/60)%1440+4320)%1440;
+    NSDate *end=[dep dateByAddingTimeInterval:mins*60];
+    if(mins<5||distanceKm(o,dest)>mins*21+80||![airportTime(end,b,@"HH:mm") isEqual:arrival])return nil;
+    NSString *code=[num substringToIndex:2];
+    NSString *airline=carrierNames()[code]?:company;
+    return @{@"a":a,@"b":b,@"carrier":code,@"airline":airline.length?airline:code,@"number":num,@"start":dep,@"date":end,@"minutes":@(mins),@"scheduled":@YES,@"day":day,@"local":start,@"arrival":arrival,@"source":source};
+}
+NSArray *datedExamples(NSString *origin,NSString *day){
+    static NSArray *lines;
+    static dispatch_once_t once;
+    dispatch_once(&once,^{
+        NSString *data=[NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"Examples" ofType:@"tsv"] encoding:NSUTF8StringEncoding error:nil];
+        lines=[data componentsSeparatedByString:@"\n"];
+    });
+    NSString *key=[NSString stringWithFormat:@"%@\t%@\t",day,origin];
+    NSMutableArray *out=[NSMutableArray array];
+    NSDateFormatter *local=formatter(@"yyyy-MM-dd HH:mm",airportZone(origin));
+    for(NSString *line in lines){
+        if(![line hasPrefix:key])continue;
+        NSArray *f=[line componentsSeparatedByString:@"\t"];
+        if(f.count!=9)continue;
+        NSDate *dep=[local dateFromString:[NSString stringWithFormat:@"%@ %@",day,f[4]]];
+        NSDictionary *r=rowValue(origin,f[2],f[3],f[8],day,f[4],f[5],dep,@"离线节选");
+        if(r)[out addObject:r];
+    }
+    return [out sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"start" ascending:YES]]];
+}
+static NSDictionary *objectValue(id value){return [value isKindOfClass:NSDictionary.class]?value:@{};}
+NSString *alternateURL(NSString *origin,NSString *day,NSInteger slot){
+    NSArray *p=[day componentsSeparatedByString:@"-"];
+    if(p.count!=3)return nil;
+    return [NSString stringWithFormat:@"https://www.flightstats.com/v2/flight-tracker/departures/%@?year=%@&month=%@&date=%@&hour=%ld",origin,p[0],p[1],p[2],(long)slot/6*6];
+}
+NSArray *parseAlternative(NSString *html,NSString *origin,NSString *day){
+    if(!html.length)return @[];
+    NSRange start=[html rangeOfString:@"__NEXT_DATA__ = "];
+    if(start.location==NSNotFound)return @[];
+    NSRange end=[html rangeOfString:@";__NEXT_" options:0 range:NSMakeRange(NSMaxRange(start),html.length-NSMaxRange(start))];
+    if(end.location==NSNotFound)return @[];
+    NSString *data=[html substringWithRange:NSMakeRange(NSMaxRange(start),end.location-NSMaxRange(start))];
+    NSDictionary *part=objectValue([NSJSONSerialization JSONObjectWithData:[data dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil]);
+    for(NSString *key in @[@"props",@"initialState",@"flightTracker",@"route"])part=objectValue(part[key]);
+    NSDictionary *header=objectValue(part[@"header"]);
+    if(![origin isEqual:objectValue(header[@"departureAirport"])[@"iata"]]||![part[@"flights"] isKindOfClass:NSArray.class])return @[];
+    NSISO8601DateFormatter *iso=[NSISO8601DateFormatter new];
+    iso.formatOptions=NSISO8601DateFormatWithInternetDateTime|NSISO8601DateFormatWithFractionalSeconds;
+    NSMutableArray *out=[NSMutableArray array];
+    for(id record in part[@"flights"]){
+        NSDictionary *r=objectValue(record),*carrier=objectValue(r[@"carrier"]);
+        NSString *name=stringValue(carrier[@"name"]);
+        if([stringValue(r[@"operatedBy"]) length]||[r[@"isCodeshare"] isEqual:@YES]||
+           [name localizedCaseInsensitiveContainsString:@"cargo"]||[name localizedCaseInsensitiveContainsString:@"freight"])continue;
+        NSString *code=stringValue(carrier[@"fs"]);
+        NSString *num=[code stringByAppendingString:stringValue(carrier[@"flightNumber"])];
+        if(code.length!=2||!name.length)continue;
+        NSDate *dep=[iso dateFromString:stringValue(r[@"sortTime"])];
+        NSDictionary *flight=rowValue(origin,stringValue(objectValue(r[@"airport"])[@"fs"]),num,name,day,
+            stringValue(objectValue(r[@"departureTime"])[@"time24"]),stringValue(objectValue(r[@"arrivalTime"])[@"time24"]),dep,@"FlightStats");
+        if(flight)[out addObject:flight];
+    }
+    return out;
+}
+NSDictionary *exampleTrack(NSDictionary *f){
+    NSData *bytes=[NSData dataWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"Examples" ofType:@"json"]];
+    if(!bytes)return nil;
+    for(NSDictionary *r in [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil]){
+        if([r[@"a"] isEqual:f[@"a"]]&&[r[@"b"] isEqual:f[@"b"]]&&[r[@"number"] isEqual:f[@"number"]]&&[r[@"trackDay"] compare:f[@"day"]]==NSOrderedAscending)
+            return @{@"samples":r[@"samples"],@"trackDay":r[@"trackDay"]};
+    }
+    return nil;
+}
+
 NSArray *parseBoard(NSString *html,NSString *origin,NSString *day){
     // Accept only dated public departure rows. Never carry a pattern over to a different day.
     if(!html.length||!matches(origin,@"^[A-Z0-9]{3}$").count||!matches(day,@"^[0-9]{4}-[0-9]{2}-[0-9]{2}$").count)return @[];
-    NSMutableDictionary *names=[@{@"MU":@"中国东方航空",@"CA":@"中国国际航空",@"CZ":@"中国南方航空",@"HO":@"吉祥航空",@"9C":@"春秋航空",@"FM":@"上海航空",@"HU":@"海南航空",@"ZH":@"深圳航空",@"MF":@"厦门航空",@"3U":@"四川航空",@"CX":@"国泰航空",@"KA":@"国泰港龙航空",@"BR":@"长荣航空",@"CI":@"中华航空",@"JL":@"日本航空",@"NH":@"全日空",@"SQ":@"新加坡航空",@"KE":@"大韩航空",@"OZ":@"韩亚航空",@"BA":@"英国航空",@"DL":@"达美航空",@"UA":@"美联航",@"AA":@"美国航空",@"AF":@"法国航空",@"LH":@"汉莎航空",@"EK":@"阿联酋航空",@"QR":@"卡塔尔航空"} mutableCopy];
+    NSMutableDictionary *names=[carrierNames() mutableCopy];
     for(NSTextCheckingResult *m in matches(html,@" d-al=\"([A-Z0-9]{2})\"[^>]*>([^<]{1,90})</div>")){
         NSString *code=part(html,m,1);
         NSString *name=[[part(html,m,2) componentsSeparatedByString:@" ("] firstObject];
@@ -75,12 +163,12 @@ NSDictionary *parseRoute(NSString *html,NSDictionary *flight){
     NSInteger a=airportIndex(flight[@"a"]),b=airportIndex(flight[@"b"]);
     if(a==NSNotFound||b==NSNotFound)return nil;
     double distance=distanceKm(a,b);
-    NSDictionary *chosen=nil;
+    NSDictionary *chosen=nil;double best=INFINITY;
     for(NSDictionary *r in routes){
         if(![r isKindOfClass:NSDictionary.class]||![flight[@"a"] isEqual:r[@"iata_from"]]||![flight[@"b"] isEqual:r[@"iata_to"]]||![flight[@"number"] isEqual:r[@"flight"]])continue;
         NSString *day=r[@"flight_date"],*s=r[@"path_data"];
         if(![day isKindOfClass:NSString.class]||![s isKindOfClass:NSString.class]||!matches(day,@"^[0-9]{4}-[0-9]{2}-[0-9]{2}$").count||[day compare:flight[@"day"]]!=NSOrderedAscending)continue;
-        if(chosen&&[day compare:chosen[@"trackDay"]]!=NSOrderedDescending)continue;
+
         NSArray *data=[NSJSONSerialization JSONObjectWithData:[s dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
         if(![data isKindOfClass:NSArray.class]||data.count<4||data.count>8000)continue;
         NSMutableArray *samples=[NSMutableArray array];
@@ -97,12 +185,15 @@ NSDictionary *parseRoute(NSString *html,NSDictionary *flight){
         }
         double finish=separation(prev,position(b));
         if(samples.count<4||total+finish>1.7*distance+120||MAX(maxGap,finish)>MAX(75.,distance*.37))continue;
-        chosen=@{@"samples":samples,@"trackDay":day};
+        // Prefer continuous coverage. Break ties by date, never mix two paths.
+        double loss=MAX(maxGap,finish);
+        if(loss>best || (loss==best && chosen && [day compare:chosen[@"trackDay"]]!=NSOrderedDescending))continue;
+        chosen=@{@"samples":samples,@"trackDay":day};best=loss;
     }
     return chosen;
 }
 static NSURLSessionDataTask *page(NSString *url,void (^completion)(NSString *)){
-    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:[NSURL URLWithString:url] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
+    NSMutableURLRequest *req=[NSMutableURLRequest requestWithURL:[NSURL URLWithString:url] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:10];
     req.HTTPShouldHandleCookies=NO;
     NSURLSessionDataTask *job=[NSURLSession.sharedSession dataTaskWithRequest:req completionHandler:^(NSData *data,NSURLResponse *response,NSError *error){
         if(error.code==NSURLErrorCancelled)return;
@@ -115,7 +206,7 @@ static NSURLSessionDataTask *page(NSString *url,void (^completion)(NSString *)){
 }
 NSURLSessionDataTask *loadPath(NSDictionary *flight,void (^done)(NSDictionary *)){
     return page([NSString stringWithFormat:@"https://www.flightroutes.com/%@-%@",flight[@"a"],flight[@"b"]],^(NSString *s){
-        NSDictionary *route=parseRoute(s,flight);
+        NSDictionary *route=parseRoute(s,flight)?:exampleTrack(flight);
         dispatch_async(dispatch_get_main_queue(),^{done(route);});
     });
 }
@@ -131,7 +222,8 @@ NSURLSessionDataTask *loadPath(NSDictionary *flight,void (^done)(NSDictionary *)
     UITextField *_search;
     UITableView *_table;
     void (^_pick)(NSDictionary *);
-    BOOL _filtered;
+    BOOL _filtered,_fallback;
+    NSInteger _slotGroup;
     NSInteger _slot;
     NSDate *_suggestion;
     NSUInteger _serial;
@@ -200,9 +292,12 @@ NSURLSessionDataTask *loadPath(NSDictionary *flight,void (^done)(NSDictionary *)
 }
 - (void)reload{
     [_work cancel];NSUInteger serial=++_serial;
+    _fallback=NO;
     _day=airportTime(_date.date,_a,@"yyyy-MM-dd");
     _slot=MAX(_slot,[_calendar isDateInToday:_date.date]?[_calendar component:NSCalendarUnitHour fromDate:NSDate.date]:0);
-    _departures=@[];_source=@"正在读取 FlightsFrom 公布的离港时刻…";[self filter];
+    _departures=datedExamples(_a,_day);
+    _source=_departures.count?@"离线节选 · 正在更新":@"正在读取 FlightsFrom 公布的离港时刻…";
+    [self filter];
     NSString *origin=_a,*day=_day;
     if(!matches(origin,@"^[A-Z0-9]{3}$").count){
         _source=@"该机场没有可查询的三字码。可返回首页按航程专注。";[self filter];return;
@@ -223,8 +318,32 @@ NSURLSessionDataTask *loadPath(NSDictionary *flight,void (^done)(NSDictionary *)
         else {rows=[NSArray arrayWithContentsOfFile:path];cached=rows.count>0;}
         dispatch_async(dispatch_get_main_queue(),^{
             Departures *me=weak;if(!me||serial!=me->_serial)return;
-            me->_departures=rows?:@[];
+            if(!rows.count){[me secondary];return;}
+            me->_departures=rows;
             me->_source=cached?@"FlightsFrom · 当日缓存":rows.count?@"FlightsFrom · 计划时刻":@"未取得当天时刻表。请刷新、另选日期或返回首页按航程专注。";
+            [me menus];[me filter];
+        });
+    });
+}
+- (void)secondary {
+    [_work cancel];NSUInteger serial=++_serial;
+    NSString *day=_day,*origin=_a;
+    _fallback=YES;_slotGroup=_slot/6;
+    _departures=datedExamples(origin,day);
+    _source=_departures.count?@"离线节选 · 正在核对":@"正在读取 FlightStats 公开时刻…";
+    [self filter];
+    __weak Departures *weak=self;
+    _work=page(alternateURL(_a,day,_slot),^(NSString *body){
+        NSArray *extra=parseAlternative(body,origin,day);
+        dispatch_async(dispatch_get_main_queue(),^{
+            Departures *me=weak;if(!me||serial!=me->_serial)return;
+            NSMutableDictionary *unique=[NSMutableDictionary dictionary];
+            for(NSDictionary *f in [me->_departures arrayByAddingObjectsFromArray:extra]){
+                NSString *key=[f[@"number"] stringByAppendingString:f[@"b"]];
+                unique[key]=f;
+            }
+            me->_departures=[unique.allValues sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"start" ascending:YES]]];
+            me->_source=extra.count?@"备用时刻 · 部分班次":me->_departures.count?@"离线节选 · 部分班次":@"暂无可验证的班次。可换时段、日期或返回首页按航程专注。";
             [me menus];[me filter];
         });
     });
@@ -247,6 +366,7 @@ NSURLSessionDataTask *loadPath(NSDictionary *flight,void (^done)(NSDictionary *)
     _airline.menu=[UIMenu menuWithChildren:items];[self set:_airline text:airlines[_code]?:@"全部航司"];
 }
 - (void)filter{
+    if(_fallback&&_slot/6!=_slotGroup){[self secondary];return;}
     [self set:_hour text:[NSString stringWithFormat:@"%02ld 时  ⌄",(long)_slot]];
     [self set:_scope text:_filtered?[NSString stringWithFormat:@"仅到 %@  ✓",_b]:@"全部目的地"];
     _suggestion=nil;NSDate *now=NSDate.date;
@@ -267,7 +387,7 @@ NSURLSessionDataTask *loadPath(NSDictionary *flight,void (^done)(NSDictionary *)
         else if(hour>_slot&&!_suggestion)_suggestion=f[@"start"];
     }
     _shown=out;
-    _status.text=!_departures.count?_source:[NSString stringWithFormat:@"%@  ·  %ld 班\n%@",_source,(long)out.count,out.count?@"只列出这个小时尚未出发的航班。轻点即可提前值机。":@"本时段没有匹配的待飞航班。可换时间或放宽筛选。"];
+    _status.text=!_departures.count?_source:[NSString stringWithFormat:@"%@  ·  %ld 班\n%@",_source,(long)out.count,out.count?@"出发 → 抵达均为当地时间。轻点航班提前值机。":@"本时段没有匹配的待飞航班。可换时间或放宽筛选。"];
     _next.hidden=out.count||!_departures.count;
     if(!_next.hidden)[self set:_next text:_suggestion?[NSString stringWithFormat:@"查看下一班 · %@",airportTime(_suggestion,_a,@"HH:mm")]:@"查看次日班次"];
     _table.frame=CGRectMake(0,230,self.bounds.size.width,MAX(60,self.bounds.size.height-230));_table.hidden=!out.count;
@@ -285,7 +405,7 @@ NSURLSessionDataTask *loadPath(NSDictionary *flight,void (^done)(NSDictionary *)
     UITableViewCell *cell=[table dequeueReusableCellWithIdentifier:@"flight"]?:[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"flight"];
     NSDictionary *f=_shown[ip.row];
     cell.textLabel.font=font(16,UIFontWeightSemibold);cell.textLabel.adjustsFontSizeToFitWidth=YES;
-    cell.textLabel.text=[NSString stringWithFormat:@"%@    %@  %@",f[@"local"],f[@"b"],airport(airportIndex(f[@"b"]),YES)];
+    cell.textLabel.text=[NSString stringWithFormat:@"%@  →  %@    %@  %@",f[@"local"],f[@"arrival"],f[@"b"],airport(airportIndex(f[@"b"]),YES)];
     cell.detailTextLabel.font=font(13,UIFontWeightMedium);cell.detailTextLabel.textColor=ink(.72);
     cell.detailTextLabel.adjustsFontSizeToFitWidth=YES;
     cell.detailTextLabel.text=[NSString stringWithFormat:@"%@   %@   ·   %@",f[@"number"],f[@"airline"],elapsedLabel([f[@"minutes"] integerValue]*60)];

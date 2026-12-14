@@ -105,7 +105,7 @@ NSString *cityContext(CLLocationCoordinate2D pt){
 @end
 @implementation FlightMap {
     MKPointAnnotation *_plane;
-    MKGeodesicPolyline *_travelled;
+    NSArray<MKGeodesicPolyline *> *_travelled;
     NSInteger _a,_b;
     double _last,_followed,_angle;
     AirPath *_visible;
@@ -139,7 +139,7 @@ NSString *cityContext(CLLocationCoordinate2D pt){
             [self setVisibleMapRect:MKMapRectInset(box,-1500,-1500) edgePadding:UIEdgeInsetsMake(edge+12,edge,edge,edge) animated:NO];
     }
     BOOL within=radius==0||distanceKm(a,b)<=radius;
-    if(within)[self addOverlay:[_visible line:1]];
+    if(within)[self addOverlays:[_visible linesThrough:1 travelled:NO]];
     for(int i=0;i<(within?2:1);i++){
         MKPointAnnotation *pin=[MKPointAnnotation new];
         pin.coordinate=p[i];pin.title=airport(i?b:a,NO);[self addAnnotation:pin];
@@ -184,17 +184,17 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     double dx=remainder(next.longitude-start.longitude,360)*cos(start.latitude*M_PI/180);
     _angle=atan2(start.latitude-next.latitude,dx);
     [[self viewForAnnotation:_plane] viewWithTag:31].transform=CGAffineTransformMakeRotation(_angle);
-    if(_trackAircraft&&(fabs(_followed-p)*_visible.length>.4||p>=1)){
-        double range=MAX(10000,MIN(650000,12000+_visible.length*320*pow(sin(M_PI*p),1.7)));
+    if(_trackAircraft&&(fabs(_followed-p)*_visible.length>.24||p>=1)){
+        double range=MAX(6000,MIN(650000,6500+_visible.length*320*pow(sin(M_PI*p),1.7)));
         [self setRegion:MKCoordinateRegionMakeWithDistance(_plane.coordinate,range,range) animated:_followed>=0&&!UIAccessibilityIsReduceMotionEnabled()];
         _followed=p;
     }
     if(_last>=0&&fabs(_last-p)*_visible.length<.3&&p<1)return;
     _last=p;
-    if(_travelled){[self removeOverlay:_travelled];_travelled=nil;}
+    if(_travelled){[self removeOverlays:_travelled];_travelled=nil;}
     if(p>0){
-        _travelled=[_visible line:p];
-        [self addOverlay:_travelled];
+        _travelled=[_visible linesThrough:p travelled:YES];
+        [self addOverlays:_travelled];
     }
 }
 - (MKOverlayRenderer *)mapView:(MKMapView *)m rendererForOverlay:(id<MKOverlay>)o{
@@ -203,10 +203,11 @@ NSString *cityContext(CLLocationCoordinate2D pt){
         r.strokeColor=rgb(0x75DDFF,.92);r.fillColor=rgb(0x50C9FF,.11);r.lineWidth=1.7;return r;
     }
     MKPolylineRenderer *r=[[MKPolylineRenderer alloc] initWithPolyline:(MKPolyline *)o];
-    r.lineWidth=o==_travelled?2.6:1.35;
+    BOOL flown=[[(MKShape *)o subtitle] isEqualToString:@"flown"];
+    r.lineWidth=flown?3.:1.9;
     BOOL dark=m.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark||m.mapType!=MKMapTypeStandard;
-    r.strokeColor=o==_travelled?(dark?rgb(0x63E5FF,1):rgb(0x006BAA,1)):(dark?White:rgb(0x17273A,1));
-    if(o!=_travelled) r.lineDashPattern=@[@5,@4];
+    r.strokeColor=flown?(dark?rgb(0x63E5FF,1):rgb(0x006BAA,1)):(dark?White:rgb(0x17273A,1));
+    if([[(MKShape *)o title] isEqualToString:@"estimate"])r.lineDashPattern=@[@5,@4];
     return r;
 }
 - (MKAnnotationView *)mapView:(MKMapView *)m viewForAnnotation:(id<MKAnnotation>)pin{
@@ -403,7 +404,7 @@ NSString *cityContext(CLLocationCoordinate2D pt){
         if([routes containsObject:key])continue;
         [routes addObject:key];
         AirPath *route=[[AirPath alloc] initFrom:a to:b samples:r[@"samples"]];
-        [self addOverlay:[route line:1]];
+        [self addOverlays:[route linesThrough:1 travelled:NO]];
         for(NSNumber *n in @[@(a),@(b)]){
             if([pins containsObject:n])continue;
             [pins addObject:n];
