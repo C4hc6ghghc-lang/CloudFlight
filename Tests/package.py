@@ -1,4 +1,5 @@
 import plistlib
+import sys
 import struct
 import zipfile
 
@@ -28,7 +29,20 @@ with zipfile.ZipFile("build/CloudFlight-unsigned.ipa") as package:
         assert struct.unpack_from(">II", png, 16) == (60*scale,)*2
     assert read("Airports.tsv").count(b"\n")>49000
     assert b"windowMain" in read("Outside.metal")
-    for name in ["Takeoff", "Landing"]:
+    assert len(read("Zones.txt").splitlines()) == len(read("Airports.tsv").splitlines())
+    assert info["CFBundleShortVersionString"] == "3.0" and info["NSSupportsLiveActivities"]
+    if sys.platform == "darwin" or any("/PlugIns/" in n for n in package.namelist()):
+        for ext in ["CloudIsland", "CloudShield"]:
+            root=f"PlugIns/{ext}.appex/"
+            assert plistlib.loads(read(root+"Info.plist"))["CFBundleIdentifier"] == info["CFBundleIdentifier"] + "." + ext
+            assert package.getinfo(prefix+root+ext).external_attr >> 16 & 0o111
+    with zipfile.ZipFile("build/CloudFlight-Lite.ipa") as lite:
+        assert lite.testzip() is None
+        assert not any("/PlugIns/" in n for n in lite.namelist())
+        assert set(lite.namelist()) == {n for n in package.namelist() if "/PlugIns/" not in n}
+        for f in lite.infolist():
+            assert package.getinfo(f.filename).CRC == f.CRC
+    for name in ["Takeoff", "Landing", "DayTakeoff", "DayLanding"]:
         for suffix in ["", "-HD"]:
             assert read(name+suffix+".mp4")[4:8] == b"ftyp"
     print("Package OK: arm64 iPhone, iOS 16+, icons, executable and metadata")

@@ -51,16 +51,60 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     return CLLocationCoordinate2DMake(asin(fmin(1,fmax(-1,y)))*180/M_PI,remainder(lon*180/M_PI,360));
 }
 
+NSString *countryAt(NSInteger i){return ports()[i][3];}
+NSInteger airportIndex(NSString *code){
+    static NSDictionary *table;
+    static dispatch_once_t once;
+    dispatch_once(&once,^{
+        NSMutableDictionary *dict=[NSMutableDictionary dictionary];
+        NSInteger i=0;
+        for(NSArray *r in ports()){
+            if(!dict[r[0]])dict[r[0]]=@(i);
+            i++;
+        }
+        table=dict;
+    });
+    if(!code||!table[code])return NSNotFound;
+    return [table[code] integerValue];
+}
+NSTimeZone *airportZone(NSString *code){
+    static NSArray *zones;
+    static dispatch_once_t once;
+    dispatch_once(&once,^{
+        NSString *path=[NSBundle.mainBundle pathForResource:@"Zones" ofType:@"txt"];
+        zones=[[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] componentsSeparatedByString:@"\n"];
+    });
+    NSInteger i=airportIndex(code);
+    if(i<(NSInteger)zones.count)return [NSTimeZone timeZoneWithName:zones[i]]?:NSTimeZone.localTimeZone;
+    return NSTimeZone.localTimeZone;
+}
+NSString *cityContext(CLLocationCoordinate2D pt){
+    double best=INFINITY,lat=pt.latitude*M_PI/180;
+    NSInteger found=0,i=0;
+    for(NSArray *row in ports()){
+        if([row[6] intValue]<=1){
+            Location v=coordinates[i];
+            double d=acos(fmax(-1,fmin(1,sin(lat)*v.sinLat+cos(lat)*v.cosLat*cos((pt.longitude-v.lon)*M_PI/180))))*6371;
+            if(d<best){best=d;found=i;}
+        }
+        ++i;
+    }
+    NSDictionary *guide=@{@"PVG":@"长江入海口南侧，东海与冲积平原相接。",@"SHA":@"上海的黄浦江在吴淞口汇入长江。",@"HND":@"羽田位于东京湾西侧，跑道延伸到海上。",@"NRT":@"成田位于千叶县，向东是太平洋。",@"HKG":@"大屿山以北，岛屿散布在珠江口。",@"SIN":@"樟宜位于新加坡岛东端。",@"PEK":@"北京北面和西面分别是燕山与太行山。",@"KIX":@"这座机场坐落在大阪湾的人工岛上。",@"CJU":@"济州岛中心是火山形成的汉拿山。",@"ICN":@"永宗岛面向黄海，海岸遍布潮间带。",@"SFO":@"旧金山湾西侧，半岛另一边是太平洋。",@"DXB":@"沙漠与海湾交界，沿岸可见人工岛群。",@"TPE":@"台湾海峡东岸，向内陆是桃园台地。",@"HGH":@"杭州湾西端，钱塘江在这里入海。",@"LHR":@"伦敦西郊，泰晤士河从南侧流过。",@"JFK":@"纽约皇后区南侧，紧邻牙买加湾。",@"SYD":@"南侧跑道伸入植物学湾。",@"CDG":@"巴黎东北部，塞纳河横贯巴黎市区。"};
+    NSString *code=airport(found,NO);
+    NSString *country=[NSLocale.currentLocale localizedStringForCountryCode:countryAt(found)]?:countryAt(found);
+    return [NSString stringWithFormat:@"%@  ·  距 %@ %.0f km\n%@",airport(found,YES),code,best,guide[code]?:[NSString stringWithFormat:@"%@  ·  %@",country,ports()[found][2]]];
+}
+
 @implementation FlightMap {
     MKPointAnnotation *_plane;
     MKGeodesicPolyline *_travelled;
     NSInteger _a,_b;
-    double _last;
+    double _last,_followed;
 }
 - (void)showFrom:(NSInteger)a to:(NSInteger)b radius:(double)radius {
-    _a=a;_b=b;_last=-1;
+    _a=a;_b=b;_last=-1;_followed=-1;
     self.delegate=self;
-    self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    self.overrideUserInterfaceStyle=UIUserInterfaceStyleUnspecified;
     self.rotateEnabled=NO;self.pitchEnabled=NO;self.showsCompass=NO;
     [self removeAnnotations:self.annotations];
     [self removeOverlays:self.overlays];
@@ -83,12 +127,22 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     _plane=[MKPointAnnotation new];_plane.coordinate=p[0];_plane.title=@"航班";
     if(radius==0)[self addAnnotation:_plane];
 }
+- (void)setTrackAircraft:(BOOL)enabled{
+    if(_trackAircraft==enabled)return;
+    _trackAircraft=enabled;_followed=-1;_last=-1;
+    if(!enabled&&_plane)[self showFrom:_a to:_b radius:0];
+}
 - (void)progress:(double)p{
     if(!_plane || p==_last)return;
     _plane.coordinate=waypoint(_a,_b,p);
     CLLocationCoordinate2D start=waypoint(_a,_b,MAX(0,p-.001)),next=waypoint(_a,_b,MIN(1,p+.001));
     double dx=remainder(next.longitude-start.longitude,360)*cos(start.latitude*M_PI/180);
     [self viewForAnnotation:_plane].transform=CGAffineTransformMakeRotation(atan2(start.latitude-next.latitude,dx));
+    if(_trackAircraft&&(fabs(_followed-p)>.001||p>=1)){
+        double range=MAX(10000,MIN(650000,distanceKm(_a,_b)*1000*(.025+.55*sin(M_PI*p))));
+        [self setRegion:MKCoordinateRegionMakeWithDistance(_plane.coordinate,range,range) animated:_followed>=0&&!UIAccessibilityIsReduceMotionEnabled()];
+        _followed=p;
+    }
     if(fabs(_last-p)<.003&&p<1)return;
     _last=p;
     if(_travelled){[self removeOverlay:_travelled];_travelled=nil;}
@@ -105,14 +159,20 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     }
     MKPolylineRenderer *r=[[MKPolylineRenderer alloc] initWithPolyline:(MKPolyline *)o];
     r.lineWidth=o==_travelled?2.6:1.35;
-    r.strokeColor=o==_travelled?rgb(0x63E5FF,1):ink(.93);
+    BOOL dark=m.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark||m.mapType!=MKMapTypeStandard;
+    r.strokeColor=o==_travelled?(dark?rgb(0x63E5FF,1):rgb(0x006BAA,1)):(dark?White:rgb(0x17273A,1));
     if(o!=_travelled) r.lineDashPattern=@[@5,@4];
     return r;
 }
 - (MKAnnotationView *)mapView:(MKMapView *)m viewForAnnotation:(id<MKAnnotation>)pin{
     MKAnnotationView *v=[[MKAnnotationView alloc] initWithAnnotation:pin reuseIdentifier:nil];
     if(pin==_plane){
-        v.image=[[UIImage systemImageNamed:@"airplane" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightHeavy]] imageWithTintColor:White renderingMode:UIImageRenderingModeAlwaysOriginal];
+        v.frame=CGRectMake(0,0,32,32);v.layer.cornerRadius=16;v.backgroundColor=rgb(0x07131E,.95);
+        v.layer.borderColor=White.CGColor;v.layer.borderWidth=1;
+        UIImageView *glyph=[[UIImageView alloc] initWithFrame:CGRectMake(5,5,22,22)];
+        glyph.contentMode=UIViewContentModeScaleAspectFit;glyph.tintColor=White;
+        [v addSubview:glyph];
+        glyph.image=[[UIImage systemImageNamed:@"airplane" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightHeavy]] imageWithTintColor:White renderingMode:UIImageRenderingModeAlwaysOriginal];
         v.layer.shadowOpacity=1;v.layer.shadowRadius=4;v.layer.shadowOffset=CGSizeZero;
         v.zPriority=MKAnnotationViewZPriorityMax;
     }else{
@@ -159,7 +219,7 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     _info.adjustsFontSizeToFitWidth=YES;[self addSubview:_info];
     _query=[UITextField new]; _query.delegate=self;
     _query.attributedPlaceholder=[[NSAttributedString alloc] initWithString:@"  搜全球机场 · 城市 / 代码" attributes:@{NSForegroundColorAttributeName:ink(.64)}];
-    _query.font=font(14,UIFontWeightRegular); _query.textColor=White;
+    _query.font=font(14,UIFontWeightRegular); _query.textColor=Foreground;
     _query.leftView=[[UIView alloc] initWithFrame:CGRectMake(0,0,9,10)];_query.leftViewMode=UITextFieldViewModeAlways;
     _query.clearButtonMode=UITextFieldViewModeWhileEditing;_query.backgroundColor=ink(.07);
     _query.layer.cornerRadius=17; _query.returnKeyType=UIReturnKeySearch;
@@ -241,7 +301,7 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     c.textLabel.text=[NSString stringWithFormat:@"%@   %@   ·  %.0f km",a[0],a[1],distanceKm(i,_pickDest?_origin:_dest)];
     c.textLabel.font=font(15,UIFontWeightSemibold);c.textLabel.adjustsFontSizeToFitWidth=YES;
     c.detailTextLabel.text=[NSString stringWithFormat:@"%@   %@",a[3],a[2]];
-    c.detailTextLabel.textColor=ink(.61);c.textLabel.textColor=White;
+    c.detailTextLabel.textColor=ink(.61);c.textLabel.textColor=Foreground;
     c.accessoryType=i==(_pickDest?_dest:_origin)?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone;
     c.backgroundColor=UIColor.clearColor;
     return c;
@@ -252,5 +312,32 @@ CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     if(_pickDest){_dest=i;_inRange=distanceKm(_origin,i)<=_radius;}else{_origin=i;_pickDest=YES;_inRange=YES;}
     _query.text=@"";[self reload];
     if(!_inRange)[_map showFrom:_origin to:_dest radius:0];
+}
+@end
+
+@implementation FlightMap (Footprints)
+- (void)showHistory:(NSArray<NSDictionary *> *)history{
+    self.delegate=self;
+    self.pitchEnabled=NO;
+    self.rotateEnabled=NO;
+    NSMutableSet *pins=[NSMutableSet set],*routes=[NSMutableSet set];
+    for(NSDictionary *r in history){
+        NSInteger a=airportIndex(r[@"a"]),b=airportIndex(r[@"b"]);
+        if(a==NSNotFound||b==NSNotFound)continue;
+        NSString *key=[NSString stringWithFormat:@"%ld/%ld",(long)a,(long)b];
+        if([routes containsObject:key])continue;
+        [routes addObject:key];
+        CLLocationCoordinate2D points[]={position(a),position(b)};
+        [self addOverlay:[MKGeodesicPolyline polylineWithCoordinates:points count:2]];
+        for(NSNumber *n in @[@(a),@(b)]){
+            if([pins containsObject:n])continue;
+            [pins addObject:n];
+            MKPointAnnotation *pin=[MKPointAnnotation new];
+            pin.coordinate=position(n.integerValue);pin.title=airport(n.integerValue,NO);
+            [self addAnnotation:pin];
+        }
+    }
+    if(pins.count)[self showAnnotations:self.annotations animated:NO];
+    else [self setVisibleMapRect:MKMapRectWorld animated:NO];
 }
 @end

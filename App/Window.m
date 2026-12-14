@@ -17,6 +17,7 @@
 - (instancetype)initWithFrame:(CGRect)frame {
     id<MTLDevice> gpu=MTLCreateSystemDefaultDevice();
     if(!(self=[super initWithFrame:frame device:gpu]))return nil;
+    self.opaque=NO;self.layer.opaque=NO;self.backgroundColor=UIColor.clearColor;
     _cloud=_target=.68;_start=CACurrentMediaTime();
     NSString *path=[NSBundle.mainBundle pathForResource:@"Outside" ofType:@"metal"];
     NSString *src=[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
@@ -93,11 +94,16 @@
     double hour=(frac-.5)*2*M_PI+_point.longitude*M_PI/180+eq;
     double lat=_point.latitude*M_PI/180;
     double sun=sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(hour);
+    NSInteger appearance=[Prefs integerForKey:@"appearance"];
+    if(appearance==1)sun=MAX(.42,sun);
+    if(appearance==2)sun=MIN(-.23,sun);
     _cloud+=.014*(_target-_cloud);
     double frameTime=CACurrentMediaTime();
     _drift+=MIN(1,frameTime-_previousFrame)*(.035+_wind*.001);
     _previousFrame=frameTime;
-    vector_float4 u[]={{(float)fmod(CACurrentMediaTime()-_start,86400),sun,-sin(hour)*cos(dec),view.drawableSize.width/MAX(1,view.drawableSize.height)},{_cloud,_drift,_rain,0}};
+    BOOL day=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight;
+    float storm=(_rain>=1.5 && !UIAccessibilityIsReduceMotionEnabled() && [Prefs boolForKey:@"storms"])?1:0;
+    vector_float4 u[]={{(float)fmod(CACurrentMediaTime()-_start,86400),sun,-sin(hour)*cos(dec),view.drawableSize.width/MAX(1,view.drawableSize.height)},{_cloud,_drift,_rain,day?1:0},{storm,[Prefs boolForKey:@"leftSeat"]?-1:1,0,0}};
     id<MTLCommandBuffer> cmd=[_queue commandBuffer];
     id<MTLRenderCommandEncoder> enc=[cmd renderCommandEncoderWithDescriptor:pass];
     [enc setRenderPipelineState:_pipe];[enc setFragmentBytes:u length:sizeof(u) atIndex:0];

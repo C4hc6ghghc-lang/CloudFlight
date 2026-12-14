@@ -17,21 +17,21 @@
     g.accessibilityLabel = title;
     [g refresh];
     g->_marker=[UIView new];
-    g->_marker.backgroundColor=White;
+    g->_marker.backgroundColor=Foreground;
     g->_marker.userInteractionEnabled=NO;
     g->_marker.layer.cornerRadius=1.6;
     [g addSubview:g->_marker];
     g.caption = [UILabel new];
     g.caption.text = title;
     g.caption.font = font(15,UIFontWeightSemibold);
-    g.caption.textColor = White;
+    g.caption.textColor = Foreground;
     g.caption.adjustsFontSizeToFitWidth = YES;
     g.caption.minimumScaleFactor = .65;
     [g addSubview:g.caption];
     g.glyph = [[UIImageView alloc] initWithImage:symbol ? [UIImage systemImageNamed:symbol] : nil];
     g.glyph.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightMedium];
     g.glyph.contentMode = UIViewContentModeCenter;
-    g.glyph.tintColor = White;
+    g.glyph.tintColor = Foreground;
     [g addSubview:g.glyph];
     [g addAction:[UIAction actionWithHandler:^(__kindof UIAction *sender){
         if ([Prefs boolForKey:@"haptic"]) [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
@@ -60,7 +60,7 @@
     style.cornerStyle=UIButtonConfigurationCornerStyleCapsule;
     style.contentInsets=NSDirectionalEdgeInsetsZero;
     self.configuration=style;
-    self.caption.textColor=self.glyph.tintColor=self.destructive?UIColor.systemRedColor:White;
+    self.caption.textColor=self.glyph.tintColor=self.destructive?UIColor.systemRedColor:Foreground;
     self.accessibilityTraits = UIAccessibilityTraitButton | (self.chosen ? UIAccessibilityTraitSelected : 0);
     _marker.hidden=!self.chosen;
     [self setNeedsLayout];

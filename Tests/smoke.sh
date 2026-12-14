@@ -27,7 +27,7 @@ capture() {
   local name="$1"
   shift
   sim launch "$udid" "$id" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN "$@"
-  sleep 12
+  sleep 8
   for attempt in 1 2 3 4; do
     sim io "$udid" screenshot "build/$name.png"
     if python3 Tests/frame.py "build/$name.png"; then break; fi
@@ -43,12 +43,17 @@ if [[ -f "$container/Documents/shader-error.txt" ]]; then
   cat "$container/Documents/shader-error.txt"
   exit 1
 fi
-capture Window -demoWindow
+capture Day -demoDay
+capture Window -demoWindow -demoDay
+capture CheckIn -demoCheck -demoDay
+capture Seats -demoSeats
 capture Route -demoRoute
 capture Flying -demoFlight
 capture Map -demoMap
 capture Satellite -demoSatellite
 capture Ticket -demoPass
 capture Collection -demoShelf
+capture Passport -demoPassport
 capture Glass -demoGlass
+capture Simple -demoSimple -demoDay
 sim shutdown "$udid"

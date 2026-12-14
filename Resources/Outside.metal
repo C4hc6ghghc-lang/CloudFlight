@@ -28,7 +28,7 @@ float vapor(float3 p){
     p=p.zxy*2.07+3.59; v+=.063*n3(p);
     return v+.027*n3(p*2.14);
 }
-float3 atmosphere(float2 coord,float4 sun,float4 weather) {
+float3 atmosphere(float2 coord,float4 sun,float4 weather,float4 effects) {
     float t=sun.x, day=smoothstep(-.15f,.28f,sun.y), dusk=exp(-abs(sun.y)*8.f);
     float cloud=weather.x;
     float2 q=coord+float2(.003*sin(t*.64),.008*sin(t*.73)+.002*cos(t*1.13));
@@ -83,9 +83,19 @@ float3 atmosphere(float2 coord,float4 sun,float4 weather) {
         sky=mix(sky,mix(sum,sky,fog),smoothstep(.03f,.16f,q.y));
     }
     // A tapered swept wing with independently moving flex, metal panel seams and winglet.
+    // Distant intra-cloud light. Smooth pulse, no fast flashing.
+    float thunder=effects.x*pow(saturate(cos(t*.27)),68.f)*.26;
+    sky+=float3(.62,.71,.93)*thunder*exp(-abs(q.x+.22)*2.3);
+    if(day<.85&&q.y>.11){
+        float2 land=float2((q.x+.03)/(q.y-.05)+weather.y*.3,1./(q.y-.05)+t*.011);
+        float road=abs(sin(land.x*8.+2.*sin(land.y*6.)));
+        float city=noise2(land*4.)*noise2(land*2.+4.3);
+        float lights=smoothstep(.72f,.93f,hash21(floor(land*210.)))*smoothstep(.22f,.56f,city);
+        sky+=float3(1.,.65,.27)*(.3+.7*step(road,.07))*lights*(1.-day)*(1.-cloud)*smoothstep(.1f,.4f,q.y);
+    }
     float2 w=q+float2(0,.018*sin(t*.74)+.004*sin(t*2.1));
     float u=(w.x+.53)/1.54;
-    float sweep=.025+.32*u+.035*sin(t*1.04)*(1-u)*(1-u);
+    float sweep=.025+.255*u+.062*u*u+.035*sin(t*1.04)*(1-u)*(1-u);
     float width=.052+.49*max(0.f,u);
     float v=(w.y-sweep)/width;
     float3 metalLight=mix(float3(.15,.26,.4),float3(.70,.80,.88),day);
@@ -102,7 +112,12 @@ float3 atmosphere(float2 coord,float4 sun,float4 weather) {
         float panelLine=abs(v-.18);
         wing*=1.-.26*(1.-smoothstep(.001f,.008f,panelLine));
         wing*=.83+.17*smoothstep(0.f,.028f,1.-v);
+        float rivet=length(float2(fract(u*114.)-.5,(v-.197)*52.));
+        wing*=1.-.31*(1.-smoothstep(.045f,.11f,rivet));
+        float gleam=.7+.3*cos(t*.71);
+        wing+=float3(.38,.45,.58)*exp(-abs(u-.43-.16*sun.z+v*.21)*38.)*gleam;
         if(v>.91)wing*=.76;
+        if(v>.93&&u>.25)wing+=float3(.11,.12,.14)*(1.-smoothstep(.93f,.96f,v));
         sky=wing;
     }
     float2 tip=w-float2(-.53,.025+.035*sin(t*1.04));
@@ -132,7 +147,8 @@ fragment float4 windowMain(Screen in [[stage_in]],constant float4 *u [[buffer(0)
     float3 col;
     if(r<.90){
         float2 q=p/float2(.576,.774);
-        col=atmosphere(q,u[0],u[1]);
+        q.x*=u[2].y;
+        col=atmosphere(q,u[0],u[1],u[2]);
         col*=1.-.56*smoothstep(.76f,.91f,r);
         col+=float3(.08,.14,.2)*exp(-abs(q.x+q.y*.2+.78)*30.);
     }else{
@@ -145,7 +161,14 @@ fragment float4 windowMain(Screen in [[stage_in]],constant float4 *u [[buffer(0)
         float edge=exp(-abs(r-1.133)*164.)*.055;
         col=float3(.013,.021,.035)+float3(.57,.79,1.)*(bevel*(.22+glint)+lip+edge);
         col*=1.-.79*exp(-abs(r-1.055)*176.);
+        if(u[1].w>.5){
+            float ring=.90-.46*exp(-abs(r-.928)*34.)-.32*exp(-abs(r-1.052)*130.);
+            ring+=bevel*.44-.16*glint+.09*side;
+            col=float3(.92,.97,1.)*ring;
+            col*=1.-.64*(1.-smoothstep(.902f,.916f,r));
+        }
     }
     col+=float3((hash21(in.p.xy)-.5)/300.);
-    return float4(col,1);
+    float opacity=1.-smoothstep(1.075f,1.16f,r);
+    return float4(saturate(col)*opacity,opacity);
 }

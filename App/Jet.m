@@ -7,7 +7,7 @@ static SCNNode *part(SCNNode *parent, SCNGeometry *geo, SCNVector3 position, UIC
     n.position = position;
     SCNMaterial *m = [SCNMaterial material];
     m.diffuse.contents = color;
-    m.specular.contents = ink(.42);
+    m.specular.contents = [White colorWithAlphaComponent:.42];
     m.shininess = .38;
     m.doubleSided = YES;
     geo.materials = @[m];

@@ -12,7 +12,7 @@ case "$sdk" in
 esac
 rm -rf "$app"
 mkdir -p "$app"
-cp App/Info.plist Resources/{PrivacyInfo.xcprivacy,Outside.metal,Airports.tsv} Resources/*.mp4 "$app"
+cp App/Info.plist Resources/{PrivacyInfo.xcprivacy,Outside.metal,Zones.txt,Airports.tsv} Resources/*.mp4 "$app"
 for scale in 2 3; do
   size=$((60*scale))
   dest="$app/Icon60@${scale}x.png"
@@ -30,7 +30,7 @@ if [[ $(uname) == Darwin ]]; then
   if [[ "$sdk" == iphonesimulator ]]; then platform=iPhoneSimulator; fi
   plutil -insert CFBundleSupportedPlatforms -json "[\"$platform\"]" "$app/Info.plist"
   plutil -insert DTPlatformName -string "$sdk" "$app/Info.plist"
-  xcrun --sdk "$sdk" clang "${flags[@]}" -isysroot "$(xcrun --sdk "$sdk" --show-sdk-path)" App/*.m "${libs[@]}" -o "$app/CloudFlight"
+  source Native/link.sh
   plutil -lint "$app/Info.plist" "$app/PrivacyInfo.xcprivacy"
 else
   : "${SDK:?Provide an iPhoneOS 16.5 SDK path}"
@@ -42,7 +42,13 @@ else
 fi
 file "$app/CloudFlight"
 if [[ "$sdk" == iphoneos ]]; then
-  ( cd build; rm -f CloudFlight-unsigned.ipa; zip -q -r CloudFlight-unsigned.ipa Payload )
+  (
+    cd build
+    rm -f CloudFlight-unsigned.ipa CloudFlight-Lite.ipa
+    zip -q -r CloudFlight-unsigned.ipa Payload
+    zip -q -r CloudFlight-Lite.ipa Payload -x 'Payload/CloudFlight.app/PlugIns/*'
+    shasum -a 256 CloudFlight-unsigned.ipa CloudFlight-Lite.ipa
+  )
   python3 Tests/package.py
 else
   codesign --force --sign - "$app"

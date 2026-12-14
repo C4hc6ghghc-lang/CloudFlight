@@ -1,5 +1,11 @@
 #import "Glass.h"
 #import "Jet.h"
+#import "Seats.h"
+#import "Passport.h"
+@interface NSObject (FlightBridge)
++ (void)sync:(NSDictionary *)values;
++ (void)configure:(UIViewController *)host completion:(void (^)(NSString *message))completion;
+@end
 #import "Window.h"
 #import "Navigation.h"
 #import "Pass.h"
@@ -16,7 +22,7 @@ static UILabel *label(UIView *parent,NSString *text,CGFloat size,CGFloat weight)
     UILabel *l=[UILabel new];
     l.text=text;
     l.font=font(size,weight);
-    l.textColor=White;
+    l.textColor=Foreground;
     l.textAlignment=NSTextAlignmentCenter;
     l.adjustsFontSizeToFitWidth=YES;
     l.minimumScaleFactor=.67;
@@ -36,13 +42,13 @@ static void notifications(Clock clock) {
     if (clock.phase!=Flying || ![Prefs boolForKey:@"notify"]) return;
     UNMutableNotificationContent *c=[UNMutableNotificationContent new];
     c.title=@"航班已抵达";
-    c.body=[NSString stringWithFormat:@"%@ · 专注 %d 分钟，休息一下吧。",[Prefs stringForKey:@"task"],clock.duration/60];
+    c.body=[NSString stringWithFormat:@"%@ · 航程已完成，休息一下吧。",[Prefs stringForKey:@"task"]];
     c.sound=UNNotificationSound.defaultSound;
-    UNTimeIntervalNotificationTrigger *t=[UNTimeIntervalNotificationTrigger triggerWithTimeInterval:MAX(1,secondsLeft(clock,now())) repeats:NO];
+    UNTimeIntervalNotificationTrigger *t=[UNTimeIntervalNotificationTrigger triggerWithTimeInterval:MAX(1,clock.deadline-now()) repeats:NO];
     [center addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"landing" content:c trigger:t] withCompletionHandler:nil];
 }
 
-typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks, Logbook, Abort, Receipt, Collection, Detail, Speed};
+typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks, Logbook, Abort, Receipt, Collection, Detail, Speed, CheckIn, SeatSelection, JourneyBook};
 @interface Cockpit : UIViewController <UITextFieldDelegate>
 - (void)activate;
 - (void)sleep;
@@ -51,6 +57,11 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
 @implementation Cockpit {
     Clock _clock;
     Cabin *_audio;
+    Announcer *_calls;
+    Glass *_theme,*_follow;
+    CAGradientLayer *_glow;
+    NSTimeInterval _guideTime;
+    NSString *_nearby;
     NSTimer *_pulse;
     PortWindow *_window;
     FlightMap *_map;
@@ -75,11 +86,74 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     NSMutableArray *_history;
     UIStackView *_actions;
 }
-- (UIStatusBarStyle)preferredStatusBarStyle {return UIStatusBarStyleLightContent;}
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight?UIStatusBarStyleDarkContent:UIStatusBarStyleLightContent;
+}
+- (void)paint {
+    BOOL light=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight;
+    _dusk.colors=light?@[(id)rgb(0xF8FBFD,1).CGColor,(id)rgb(0xD5E5EE,1).CGColor,(id)rgb(0xF9FBFC,1).CGColor]:
+        @[(id)rgb(0x0C141D,1).CGColor,(id)rgb(0x030609,1).CGColor,(id)rgb(0x090F16,1).CGColor];
+    _glow.colors=@[(id)rgb(light?0x90B6DF:0x36556A,light?.38:.27).CGColor,(id)rgb(light?0x90B6DF:0x36556A,0).CGColor];
+    _glow.startPoint=CGPointMake(.85,.75);_glow.endPoint=CGPointMake(.04,.26);
+    _time.layer.shadowOpacity=light?0:.15;
+    [_track setNeedsDisplay];
+    [self setNeedsStatusBarAppearanceUpdate];
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previous {
+    [super traitCollectionDidChange:previous];
+    if(_dusk&&[self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previous])[self paint];
+}
+- (void)setAppearance:(NSInteger)appearance {
+    [Prefs setInteger:appearance forKey:@"appearance"];
+    self.overrideUserInterfaceStyle=appearance==1?UIUserInterfaceStyleLight:appearance==2?UIUserInterfaceStyleDark:UIUserInterfaceStyleUnspecified;
+    _theme.glyph.image=[UIImage systemImageNamed:@[@"circle.lefthalf.filled",@"sun.max",@"moon.stars"] [appearance]];
+    _theme.accessibilityLabel=[@"切换外观，当前" stringByAppendingString:@[@"自动",@"日间",@"夜间"][appearance]];
+    [self paint];
+    if(_page==Settings)[self build:Settings];
+}
+- (NSDictionary *)itinerary {
+    NSInteger a=[Prefs integerForKey:@"from"],b=[Prefs integerForKey:@"to"];
+    NSInteger seq=_history.count+1;
+    NSString *guest=[Prefs stringForKey:@"passenger"];
+    double time=now(),departure=_clock.start>0?_clock.start:time;
+    double arrival=(_clock.phase==Flying||_clock.phase==Arrived)?_clock.deadline:time+secondsLeft(_clock,time)/rate(_clock);
+    return @{@"date":[NSDate dateWithTimeIntervalSince1970:arrival],@"start":[NSDate dateWithTimeIntervalSince1970:departure],
+        @"minutes":@(_clock.duration/60),@"elapsed":@(lround(_clock.logged)),@"task":[Prefs stringForKey:@"task"],
+        @"route":routeName(a,b),@"a":airport(a,NO),@"b":airport(b,NO),@"km":@(distanceKm(a,b)),
+        @"number":[NSString stringWithFormat:@"CF %04ld",(long)seq],@"gate":[NSString stringWithFormat:@"%c%02ld",(char)('A'+a%5),(long)(1+(seq*11+b)%42)],
+        @"passenger":guest.length?guest:@"GUEST / TRAVELER",@"seat":[Prefs stringForKey:@"seat"]};
+}
+- (void)syncServices {
+    NSMutableDictionary *summary=[[self itinerary] mutableCopy];
+    double left=secondsLeft(_clock,now());
+    summary[@"phase"]=@(_clock.phase); summary[@"end"]=@(_clock.deadline);
+    summary[@"progress"]=@(1-left/_clock.duration);summary[@"remaining"]=@(left/rate(_clock));
+    [NSClassFromString(@"FlightServices") sync:summary];
+}
+- (void)lockSetup {
+    __weak Cockpit *weak=self;
+    [NSClassFromString(@"FlightServices") configure:self completion:^(NSString *message){
+        [Prefs setObject:message forKey:@"lockInfo"];
+        [weak syncServices];
+        if(weak && weak.currentPage==Settings)[weak build:Settings];
+    }];
+}
+- (Page)currentPage {return _page;}
+- (void)trackToggle {
+    [Prefs setBool:![Prefs boolForKey:@"follow"] forKey:@"follow"];
+    [self update];
+}
 - (void)viewDidLoad {
     [super viewDidLoad];
-    [Prefs registerDefaults:@{@"nativeClear":@YES,@"weather":@YES,@"cinema":@YES,@"haptic":@YES,@"animate":@YES,@"volume":@.34,@"minutes":@25,@"from":@0,@"to":@1,@"task":@"自由专注"}];
-    self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
+    [Prefs registerDefaults:@{@"seat":@"12F",@"effects":@YES,@"voice":@YES,@"island":@YES,@"nativeClear":@YES,@"weather":@YES,@"cinema":@YES,@"haptic":@YES,@"animate":@YES,@"volume":@.34,@"minutes":@25,@"from":@0,@"to":@1,@"task":@"自由专注"}];
+#if TARGET_OS_SIMULATOR
+    NSArray *args=NSProcessInfo.processInfo.arguments;
+    [Prefs setInteger:[args containsObject:@"-demoDay"]?1:2 forKey:@"appearance"];
+    [Prefs setBool:NO forKey:@"simple"];
+    [Prefs setBool:NO forKey:@"voice"];[Prefs setBool:NO forKey:@"effects"];
+    [Prefs setBool:NO forKey:@"island"];
+#endif
+    self.overrideUserInterfaceStyle=(UIUserInterfaceStyle)[Prefs integerForKey:@"appearance"];
     _clock=(Clock){Boarding,(int)[Prefs integerForKey:@"minutes"]*60,0,0};
     NSDictionary *state=[Prefs dictionaryForKey:@"state"];
     _history=[state[@"history"] mutableCopy] ?: [NSMutableArray array];
@@ -95,12 +169,14 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     if([Prefs integerForKey:@"from"]>=portCount())[Prefs setInteger:0 forKey:@"from"];
     if([Prefs integerForKey:@"to"]>=portCount())[Prefs setInteger:1 forKey:@"to"];
     _lastFrom=_lastTo=-1;
-    _audio=[Cabin new];
+    _audio=[Cabin new];_calls=[Announcer new];
     self.view.backgroundColor=rgb(0x030609,1);
     _dusk=[CAGradientLayer layer];
     _dusk.colors=@[(id)rgb(0x0C141D,1).CGColor,(id)rgb(0x030509,1).CGColor,(id)rgb(0x060A0F,1).CGColor];
     _dusk.locations=@[@0,@.37,@1];
     [self.view.layer addSublayer:_dusk];
+    _glow=[CAGradientLayer layer];_glow.type=kCAGradientLayerRadial;
+    [self.view.layer addSublayer:_glow];
     _window=[[PortWindow alloc] initWithFrame:CGRectMake(0,0,330,270)];
     if(_window)[self.view addSubview:_window];
     _weather=label(self.view,@"",10,UIFontWeightMedium);
@@ -133,6 +209,13 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     _modes=modes;
     _speed=[Glass title:@"1×" symbol:nil action:^{[w open:Speed];}];
     [self.view addSubview:_speed];
+    _follow=[Glass title:@"" symbol:@"location.fill" action:^{[w trackToggle];}];
+    [self.view addSubview:_follow];
+    _theme=[Glass title:@"" symbol:@"moon.stars" action:^{
+        [w setAppearance:([Prefs integerForKey:@"appearance"]+1)%3];
+    }];
+    [self.view addSubview:_theme];
+    [self setAppearance:[Prefs integerForKey:@"appearance"]];
     _music=[Glass title:@"" symbol:@"waveform" action:^{[w open:Sounds];}];
     _music.accessibilityLabel=@"环境音";
     _stats=[Glass title:@"" symbol:@"ticket" action:^{[w open:Logbook];}];
@@ -189,7 +272,10 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(accessibilityChanged:) name:name object:nil];
     }
 #if TARGET_OS_SIMULATOR
-    NSArray *args=NSProcessInfo.processInfo.arguments;
+    if ([args containsObject:@"-demoCheck"]) [self open:CheckIn];
+    if ([args containsObject:@"-demoSeats"]) [self open:SeatSelection];
+    if ([args containsObject:@"-demoSimple"]) { [Prefs setBool:YES forKey:@"simple"];[self update]; }
+    if ([args containsObject:@"-demoPassport"]) [self open:JourneyBook];
     if ([args containsObject:@"-demoFlight"]) {
         [self exerciseFlight];
         NSCAssert(_clock.phase==Flying,@"Failed to start return flight");
@@ -198,7 +284,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     if ([args containsObject:@"-demoRoute"]) { [self duration:60]; [self open:Route]; }
     if ([args containsObject:@"-demoPass"]) { [self exerciseFlight]; [self open:Receipt]; }
     if ([args containsObject:@"-demoMap"]||[args containsObject:@"-demoSatellite"]) {
-        [self reset]; [self duration:60]; [self primary];
+        [self reset]; [self duration:60]; [self open:CheckIn];[self primary];
         _clock.deadline=now()+1710; _clock.start=_clock.segment=now()-1890;
         [self chooseMode:[args containsObject:@"-demoMap"]?1:2]; [self expand];
     }
@@ -221,11 +307,14 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     CGFloat bottom=h-safe.bottom-14;
     BOOL compact=(bottom-top)<655;
     CGFloat button=compact?52:62, line=compact?44:48, gap=compact?10:14;
-    _dusk.frame=bounds;
+    _dusk.frame=_glow.frame=bounds;
+    BOOL simple=[Prefs boolForKey:@"simple"];
+    CGFloat stride=MIN(53,(width-142)/3);
+    stride=MAX(46,stride);
     _brand.frame=CGRectMake(x+3,top-1,110,27);
-    _sub.frame=CGRectMake(x+4,top+27,125,14);
+    _sub.frame=CGRectMake(x+4,top+27,MIN(123,width-53-3*stride),14);
     int i=0;
-    for(Glass *g in @[_settings,_stats,_music]) g.frame=CGRectMake(w-x-44-54*i++,top,44,44);
+    for(Glass *g in @[_settings,_stats,_music,_theme]) g.frame=CGRectMake(w-x-44-stride*i++,top,44,44);
     _actions.frame=CGRectMake(x,bottom-button,width,button);
     CGFloat presets=bottom-button-gap-line;
     _eta.frame=CGRectMake(x,presets,width,line);
@@ -243,6 +332,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     _track.frame=CGRectMake(block+12,rh/2-23,width-block*2-24,40);
     _note.frame=CGRectMake(block+2,rh/2+9,width-block*2-4,19);
     CGFloat my=ry-44-gap;
+    if(simple)my+=44+gap;
     if(_wide)my=bottom-44;
     i=0;
     for(Glass *g in _modes)g.frame=CGRectMake(x+(bw+8)*i++,my,bw,44);
@@ -272,10 +362,13 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     _window.frame=windowScene;_jet.frame=scene;_map.frame=scene;
     _expand.frame=CGRectMake(w-x-44,_wide?top+8:scene.origin.y+3,44,44);
     _weather.frame=CGRectMake(scene.origin.x+4,CGRectGetMaxY(scene)-16,scene.size.width-8,16);
+    _follow.frame=CGRectMake(scene.origin.x+9,scene.origin.y+8,44,44);
+    _eta.numberOfLines=2;
+    if(simple&&!_wide)_task.frame=CGRectMake(x+width-taskW,head+size*.58-21,taskW,44);
 }
 - (void)expand {
     _wide=!_wide;
-    for(UIView *v in @[_route,_task,_actions,_brand,_status,_sub,_music,_settings,_stats])v.hidden=_wide;
+    for(UIView *v in @[_route,_task,_actions,_brand,_status,_sub,_music,_settings,_stats,_theme])v.hidden=_wide;
     [self update];
 }
 - (void)chooseMode:(NSInteger)m {
@@ -298,6 +391,15 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
         if(a!=_lastFrom||b!=_lastTo){[_map showFrom:a to:b radius:0];_lastFrom=a;_lastTo=b;}
     }
     _map.hidden=!maps;
+    BOOL simple=[Prefs boolForKey:@"simple"]&&!_wide;
+    _follow.hidden=!maps;
+    _follow.chosen=[Prefs boolForKey:@"follow"];
+    _follow.accessibilityLabel=_follow.chosen?@"查看完整航线":@"跟随飞机";
+    _follow.glyph.image=[UIImage systemImageNamed:_follow.chosen?@"point.topleft.down.to.point.bottomright.curvepath":@"location.fill"];
+    [_follow refresh];
+    _map.trackAircraft=_follow.chosen;
+    _speed.hidden=simple;
+    for(Glass *g in _modes)g.hidden=simple;
     if(_mode==3&&!_jet){
         _jet=[[Jet alloc] initWithFrame:self.view.bounds];
         [self.view insertSubview:_jet belowSubview:_expand];
@@ -323,28 +425,38 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     double time=now();
     if ([self checkArrival]) return;
     BOOL takingOff=_clock.phase==Boarding;
+    if(takingOff&&_page!=CheckIn&&![Prefs boolForKey:@"simple"]){
+        [self open:CheckIn];return;
+    }
+    if(takingOff)[self close];
     toggleFlight(&_clock,time);
-    if(takingOff&&_active)[Cinematic playIn:self.view landing:NO completion:^{}];
+    if(takingOff&&_active){
+        [_calls departFor:airport([Prefs integerForKey:@"to"],YES)];
+        [Cinematic playIn:self.view landing:NO completion:^{}];
+    }else if(_clock.phase==Holding)[_calls stop];
+    [self syncServices];
     [self save]; notifications(_clock);
     [self update];
 }
 - (void)reset {
     _clock=(Clock){Boarding,(int)[Prefs integerForKey:@"minutes"]*60,0,0};
     _selected=0;
+    [_calls stop];[self syncServices];
     [Prefs removeObjectForKey:@"pendingArrival"];
     [self save]; notifications(_clock); [self close]; [self update];
 }
 - (BOOL)checkArrival {
     if (!land(&_clock,now())) return NO;
-    NSInteger a=[Prefs integerForKey:@"from"],b=[Prefs integerForKey:@"to"];
     _selected=0;
-    NSDictionary *r=@{@"date":[NSDate dateWithTimeIntervalSince1970:_clock.deadline],@"start":[NSDate dateWithTimeIntervalSince1970:_clock.start],@"minutes":@(_clock.duration/60),@"elapsed":@(lround(_clock.logged)),@"task":[Prefs stringForKey:@"task"],@"route":routeName(a,b),@"a":airport(a,NO),@"b":airport(b,NO),@"km":@(distanceKm(a,b)),@"number":[NSString stringWithFormat:@"CF %04lu",(unsigned long)(_history.count+1)]};
+    NSDictionary *r=[self itinerary];
+    [self syncServices];
     [_history insertObject:r atIndex:0];
     [self save];[self close];
     if(_wide)[self expand];else [self update];
     if (_active) {
         if ([Prefs boolForKey:@"haptic"]) [[UINotificationFeedbackGenerator new] notificationOccurred:UINotificationFeedbackTypeSuccess];
         __weak Cockpit *weak=self;
+        [_calls arriveAt:airport([Prefs integerForKey:@"to"],YES)];
         [Cinematic playIn:self.view landing:YES completion:^{[weak open:Receipt];}];
     }else [Prefs setBool:YES forKey:@"pendingArrival"];
     return YES;
@@ -353,18 +465,30 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     if ([self checkArrival]) return;
     double left=secondsLeft(_clock,now());
     _time.text=format(ceil(left));
+    if(_clock.phase==Flying){
+        double elapsed=_clock.duration-left;
+        _status.text=elapsed<2?@"滑 行 中":elapsed<5?@"起 飞 中":left<MIN(45,_clock.duration*.11)?@"准 备 降 落":@"巡 航 中";
+    }
     double f=1-left/_clock.duration;
     if(_mode==0&&_active)[_window observe:waypoint([Prefs integerForKey:@"from"],[Prefs integerForKey:@"to"],f)];
-    if(_mode==1||_mode==2)[_map progress:f];
+    if(_mode==1||_mode==2){
+        [_map progress:f];
+        if(_clock.phase==Flying && now()-_guideTime>6){
+            _nearby=cityContext(waypoint([Prefs integerForKey:@"from"],[Prefs integerForKey:@"to"],f));
+            _guideTime=now();
+        }
+        if(_clock.phase==Flying&&_nearby){_eta.text=_nearby;_eta.font=font(12,UIFontWeightMedium);}
+    }
     _track.fraction=_clock.phase==Boarding?.5:f;
     _note.text=_clock.phase==Boarding?[NSString stringWithFormat:@"选航线 · %.0f km",radiusKm(_clock.duration/60,1)]: [NSString stringWithFormat:@"%.0f%%  ·  %d 分钟",floor(f*100),_clock.duration/60];
 }
 - (void)activate {
     _active=YES;
-    if (![self checkArrival]) [self update];
+    if (![self checkArrival]) { [self update];[self syncServices]; }
     if([Prefs boolForKey:@"pendingArrival"]&&_clock.phase==Arrived){
         [Prefs removeObjectForKey:@"pendingArrival"];
         __weak Cockpit *weak=self;
+        [_calls arriveAt:airport([Prefs integerForKey:@"to"],YES)];
         [Cinematic playIn:self.view landing:YES completion:^{[weak open:Receipt];}];
     }
 }
@@ -387,7 +511,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     _task.caption.text=_task.accessibilityLabel=[Prefs stringForKey:@"task"];
     [_task setNeedsLayout];
     _status.text=@[@"准 备 登 机",@"专 注 飞 行 中",@"航 程 已 暂 停",@"已 抵 达 目 的 地"][_clock.phase];
-    _start.caption.text=_start.accessibilityLabel=@[@"开始飞行",@"暂停飞行",@"继续飞行",@"查看登机牌"][_clock.phase];
+    _start.caption.text=_start.accessibilityLabel=@[[Prefs boolForKey:@"simple"]?@"一键起飞":@"办理登机",@"暂停飞行",@"继续飞行",@"查看登机牌"][_clock.phase];
     _start.glyph.image=[UIImage systemImageNamed:@[@"airplane.departure",@"pause.fill",@"play.fill",@"ticket.fill"][_clock.phase]];
     [_start refresh];
     _stop.hidden=ready||done;
@@ -397,9 +521,10 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
         g.hidden=!ready||_wide;
         [g refresh];
     }
-    _eta.hidden=ready||_wide;
+    _eta.hidden=ready||_wide;_eta.font=font(15,UIFontWeightMedium);
     NSString *time=[NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:_clock.deadline] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterShortStyle];
     _eta.text=done ? @"航程已完成，记录已保存" : flying ? [NSString stringWithFormat:@"预计 %@ 抵达%@",time,_to.text] : @"计时与环境音已暂停";
+    if(flying&&[Prefs boolForKey:@"lockActive"])_eta.text=[@"应用锁开启   ·   " stringByAppendingString:_eta.text];
     _music.chosen=([Prefs integerForKey:@"sound"]>0); [_music refresh];
     [_jet cruise:flying animated:_active&&[Prefs boolForKey:@"animate"]&&_clock.phase!=Holding];
     UIApplication.sharedApplication.idleTimerDisabled=flying&&[Prefs boolForKey:@"awake"];
@@ -500,7 +625,10 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
         }
         [Prefs setBool:!enabled forKey:key];
         if ([key isEqualToString:@"notify"]) notifications(me->_clock);
-        [me update]; [me build:Settings]; [me refreshGlass];
+        if([key isEqualToString:@"island"]||[key isEqualToString:@"lockOn"])[me syncServices];
+        if([key isEqualToString:@"simple"]&&!enabled)[me chooseMode:0];
+        if([key isEqualToString:@"voice"]||[key isEqualToString:@"effects"])[me->_calls stop];
+        [me update]; [me build:me->_page]; [me refreshGlass];
     }];
 }
 - (void)build:(Page)page {
@@ -515,11 +643,11 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     _window.paused=YES;
     UIView *veil=[UIView new];
     veil.frame=b;
-    veil.backgroundColor=rgb(0x08090B,1);
+    veil.backgroundColor=[UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *trait){return trait.userInterfaceStyle==UIUserInterfaceStyleDark?rgb(0x08090B,1):rgb(0xEAF1F6,1);}];
     [_overlay addSubview:veil];
     _width=MIN(460,b.size.width-48);
     CGFloat x=(b.size.width-_width)/2, top=MAX(self.view.safeAreaInsets.top,49)+12;
-    NSArray *titles=@[@"",@"玻璃与偏好",@"机舱环境音",@"专注时长",@"选择航线",@"本次专注",@"飞行记录",@"提前结束？",@"顺利抵达",@"飞行纪念",@"航程详情",@"飞行倍速"];
+    NSArray *titles=@[@"",@"玻璃与偏好",@"机舱环境音",@"专注时长",@"选择航线",@"本次专注",@"飞行记录",@"提前结束？",@"顺利抵达",@"飞行纪念",@"航程详情",@"飞行倍速",@"登机牌",@"选座与乘机名",@"飞行护照"];
     UILabel *header=label(_overlay,titles[page],26,UIFontWeightBold);
     header.textAlignment=NSTextAlignmentLeft;
     header.frame=CGRectMake(x,top,_width-60,46);
@@ -535,7 +663,42 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     [_overlay addSubview:_sheet];
     _y=4;
     switch(page) {
+        case CheckIn: {
+            Glass *board=[self button:@"确认登机" icon:@"airplane.departure" on:NO tap:^{[w primary];}];
+            board.accessibilityIdentifier=@"confirmBoarding";
+            BoardingPass *paper=[[BoardingPass alloc] initWithRecord:[self itinerary] width:_width tear:nil];
+            paper.frame=CGRectOffset(paper.frame,0,_y);[_sheet addSubview:paper];_y+=paper.bounds.size.height+12;
+            [self button:@"更改乘机名和座位" icon:@"person.text.rectangle" on:NO tap:^{[w open:SeatSelection];}];
+            [self hint:@"两地时间均为当地时间。座位和登机口为虚拟信息，票面用于记录专注旅程。"];
+            break;
+        }
+        case SeatSelection:{
+            Seats *cabin=[[Seats alloc] initWithWidth:_width finish:^{[w open:CheckIn];}];
+            [_sheet addSubview:cabin];_y+=cabin.bounds.size.height;
+            break;
+        }
+        case JourneyBook:{
+            Passport *book=[[Passport alloc] initWithHistory:_history width:_width];
+            [_sheet addSubview:book];_y+=book.bounds.size.height;
+            [self button:@"查看收藏票根" icon:@"ticket.fill" on:NO tap:^{[w open:Collection];}];
+            break;
+        }
         case Settings: {
+            NSArray *names=@[@"自动",@"日间",@"夜间"];
+            for(NSInteger j=0;j<3;j++){
+                Glass *button=[Glass title:names[j] symbol:nil action:^{[w setAppearance:j];}];
+                button.chosen=j==[Prefs integerForKey:@"appearance"];[button refresh];
+                button.frame=CGRectMake((_width+8)/3*j,_y,(_width-16)/3,47);[_sheet addSubview:button];
+            }
+            _y+=59;
+            [self hint:@"自动模式下界面跟随系统，舷窗按航段当地的太阳位置变化。"];
+            [self option:@"简洁模式 · 一键起飞" key:@"simple"];
+            [self option:@"实时活动与灵动岛" key:@"island"];
+            if([Prefs stringForKey:@"liveError"])[self hint:[Prefs stringForKey:@"liveError"]];
+            [self button:@"选择专注时暂停的 App" icon:@"lock.shield" on:NO tap:^{[w lockSetup];}];
+            if([Prefs boolForKey:@"lockOn"])[self option:@"应用锁" key:@"lockOn"];
+            [self hint:[Prefs stringForKey:@"lockInfo"]?:@"应用锁依赖家庭控制签名与系统授权。仅锁定你选择的 App，暂停或结束时解除。"];
+            [self option:@"远处雷雨光效" key:@"storms"];
             [self option:@"原生清透玻璃" key:@"nativeClear"];
             if ([NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26,0,0}])
                 [self hint:@"开启时使用 iOS 26 的 Clear Glass，关闭时切换到系统常规玻璃。按钮未添加着色。"];
@@ -554,8 +717,10 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
             break;
         }
         case Sounds: {
+            [self option:@"中文机长广播" key:@"voice"];
+            [self option:@"提示音和起降引擎声" key:@"effects"];
             [self slider:@"音量" key:@"volume"];
-            NSArray *modes=@[@"静音",@"客舱低鸣",@"雨声",@"白噪音"];
+            NSArray *modes=@[@"关闭背景音",@"客舱低鸣",@"雨声",@"白噪音"];
             NSArray *icons=@[@"speaker.slash.fill",@"airplane",@"cloud.rain.fill",@"waveform"];
             for (NSInteger i=0;i<4;i++) {
                 [self button:modes[i] icon:icons[i] on:i==[Prefs integerForKey:@"sound"] tap:^{
@@ -605,14 +770,14 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
                 [self button:[NSString stringWithFormat:@"%d×",i] icon:@"gauge.medium" on:rate(_clock)==i tap:^{
                     Cockpit *me=w;if(!me||[me checkArrival])return;
                     setSpeed(&me->_clock,i,now());
-                    [me save];notifications(me->_clock);[me close];[me update];
+                    [me syncServices];[me save];notifications(me->_clock);[me close];[me update];
                 }];
             }
             break;
         }
         case Tasks: {
             _field=[[UITextField alloc] initWithFrame:CGRectMake(0,_y,_width,52)];
-            _field.text=[Prefs stringForKey:@"task"]; _field.textColor=White;
+            _field.text=[Prefs stringForKey:@"task"]; _field.textColor=Foreground;
             _field.backgroundColor=ink(.12); _field.layer.cornerRadius=16;
             _field.clearButtonMode=UITextFieldViewModeWhileEditing;
             _field.leftView=[[UIView alloc] initWithFrame:CGRectMake(0,0,14,1)];
@@ -639,6 +804,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
             if(page==Logbook){
                 [self row:[NSString stringWithFormat:@"今天 %ld 分 %ld 秒",(long)today/60,(long)today%60] height:42 size:25];
                 [self hint:[NSString stringWithFormat:@"累计专注 %ld 分钟    ·    %lu 次抵达",(long)total/60,(unsigned long)_history.count]];
+                [self button:@"飞行护照与足迹地图" icon:@"globe.asia.australia.fill" on:NO tap:^{[w open:JourneyBook];}];
                 [self button:[NSString stringWithFormat:@"飞行纪念   ·   %ld",(long)count] icon:@"ticket.fill" on:YES tap:^{[w open:Collection];}];
             }
             if(!count&&page==Collection)[self hint:@"在飞行记录里打开登机牌，下拉撕票后就能在这里找到它。"];
@@ -676,7 +842,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
                 if(r[@"start"]&&r[@"date"]){
                     NSDateFormatter *dates=[NSDateFormatter new];
                     dates.dateFormat=@"yyyy.MM.dd  HH:mm:ss";
-                    [self hint:[NSString stringWithFormat:@"起飞   %@\n抵达   %@",[dates stringFromDate:r[@"start"]],[dates stringFromDate:r[@"date"]]]];
+                    [self hint:[NSString stringWithFormat:@"手机时间  ·  起飞   %@\n手机时间  ·  抵达   %@",[dates stringFromDate:r[@"start"]],[dates stringFromDate:r[@"date"]]]];
                 }
                 if(![r[@"torn"] boolValue])[self hint:@"沿虚线向下拉动票根，收藏到飞行纪念。"];
             }
@@ -692,7 +858,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     if (!same) UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification,header);
 }
 - (void)collect {
-    if(_selected>=(NSInteger)_history.count)return;
+    if((_page!=Detail&&_page!=Receipt)||_selected>=(NSInteger)_history.count)return;
     NSMutableDictionary *entry=[_history[_selected] mutableCopy];
     entry[@"torn"]=@YES;_history[_selected]=entry;[self save];
     [self build:_page];

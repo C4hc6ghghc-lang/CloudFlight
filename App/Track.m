@@ -22,14 +22,14 @@
     [rgb(0x83F5FF,1) setStroke]; [line stroke];
     CGContextRestoreGState(ctx);
     for(int i=0;i<2;i++) {
-        [White setFill];
+        [Foreground setFill];
         [[UIBezierPath bezierPathWithOvalInRect:CGRectMake((i?end:start)-3,y-3,6,6)] fill];
     }
     double x=MAX(12,MIN(w-12,start+span*p));
     p=(x-start)/span;
     CGContextTranslateCTM(ctx,x,y-44*p*(1-p));
     CGContextRotateCTM(ctx,atan((88*p-44)/span));
-    UIImage *jet=[[UIImage systemImageNamed:@"airplane"] imageWithTintColor:White renderingMode:UIImageRenderingModeAlwaysOriginal];
+    UIImage *jet=[[UIImage systemImageNamed:@"airplane"] imageWithTintColor:Foreground renderingMode:UIImageRenderingModeAlwaysOriginal];
     [jet drawInRect:CGRectMake(-10,-9,20,18)];
 }
 @end

@@ -32,6 +32,12 @@ jobs:
           path: build/CloudFlight-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CloudFlight-Lite
+          path: build/CloudFlight-Lite.ipa
+          if-no-files-found: error
+          retention-days: 7
       - name: Simulator smoke test
         run: bash Tests/smoke.sh
       - uses: actions/upload-artifact@v6
