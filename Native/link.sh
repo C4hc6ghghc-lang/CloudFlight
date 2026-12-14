@@ -7,7 +7,8 @@ for ext in CloudIsland CloudShield; do
   mkdir -p "$dir"
   python3 Native/manifest.py "$app" "$ext"
   ex_target="$target"
-  sources=(Native/Monitor.swift)
+  echo "Linking $ext for $target"
+  sources=(Native/Monitor.swift -Xlinker -e -Xlinker _NSExtensionMain)
   if [[ $ext == CloudIsland ]]; then
     sources=(Native/RouteState.swift Native/Island.swift)
     ex_target="${target/16.0/16.2}"
