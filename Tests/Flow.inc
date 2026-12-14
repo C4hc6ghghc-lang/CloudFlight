@@ -5,6 +5,8 @@
     NSCAssert(fabs(radiusKm(60,1)-850)<.01,@"Range");
     NSCAssert([airportZone(@"HND") secondsFromGMT]-[airportZone(@"PVG") secondsFromGMT]==3600,@"Airport timezone");
     NSCAssert([NSClassFromString(@"FlightServices") respondsToSelector:@selector(sync:)],@"Missing services");
+    NSCAssert([airportZone(@"GIG").name isEqualToString:@"America/Sao_Paulo"],@"Brazil zone");
+    NSCAssert([airportZone(@"CA-GIG").name isEqualToString:@"America/Edmonton"],@"Canada zone");
     NSInteger appearance=[Prefs integerForKey:@"appearance"];
     [self setAppearance:1];
     NSCAssert(flightSun(position(0),NULL)>.4,@"Daylight override");

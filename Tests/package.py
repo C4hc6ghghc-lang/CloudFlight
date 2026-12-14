@@ -27,7 +27,8 @@ with zipfile.ZipFile("build/CloudFlight-unsigned.ipa") as package:
     for scale in (2, 3):
         png = read(f"Icon60@{scale}x.png")
         assert struct.unpack_from(">II", png, 16) == (60*scale,)*2
-    assert read("Airports.tsv").count(b"\n")>49000
+    fields=read("Airports.tsv").splitlines()
+    assert len({line.split(b"\t",1)[0] for line in fields}) == len(fields) > 49000
     assert b"windowMain" in read("Outside.metal")
     assert len(read("Zones.txt").splitlines()) == len(read("Airports.tsv").splitlines())
     assert info["CFBundleShortVersionString"] == "3.0" and info["NSSupportsLiveActivities"]

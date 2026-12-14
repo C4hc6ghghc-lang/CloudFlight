@@ -95,7 +95,7 @@ BNE	布里斯班	Brisbane International Airport	AU	-27.38420	153.11700	0	YBBN	Br
 PER	珀斯	Perth International Airport	AU	-31.94030	115.96700	0	YPPH	Perth	
 GRU	圣保罗	São Paulo/Guarulhos–Governor André Franco Montoro International Airport	BR	-23.43127	-46.46995	0	SBGR	São Paulo	
 GIG	里约热内卢	Rio de Janeiro Galeão – Tom Jobim International Airport	BR	-22.81000	-43.25056	0	SBGL	Rio De Janeiro	
-GIG	里约热内卢	Black Diamond/Flying R Ranch Airport	CA	50.64500	-114.20300	3			
+CA-GIG	Black Diamond/Flying R Ranch Airport	Black Diamond/Flying R Ranch Airport	CA	50.64500	-114.20300	3			
 JNB	约翰内斯堡	O.R. Tambo International Airport	ZA	-26.14008	28.24680	0	FAOR	Johannesburg	
 CPT	开普敦	Cape Town International Airport	ZA	-33.97403	18.60433	0	FACT	Cape Town	
 CAI	开罗	Cairo International Airport	EG	30.11153	31.39669	0	HECA	Cairo	
@@ -3936,7 +3936,7 @@ WUZ	Tangbu	Wuzhou Xijiang Airport	CN	23.40316	111.09331	1	ZGWZ	Tangbu
 WWK	Wewak	Wewak International Airport	PG	-3.58383	143.66901	1	AYWK	Wewak	
 WWP	Whale Pass	Whale Pass Seaplane Float Harbor Facility	US	56.11630	-133.12199	1		Whale Pass	
 WWT	Mertarvik	Mertarvik Airport	US	60.81037	-164.49951	1	PAEW	Mertarvik	
-WWT	Newtok	Newtok Seaplane Base	US	60.93500	-164.62670	1		Newtok	
+US-WWT	Newtok	Newtok Seaplane Base	US	60.93500	-164.62670	1		Newtok	
 WXN	Wanzhou	Wanzhou Wuqiao Airport	CN	30.80170	108.43300	1	ZUWX	Wanzhou	
 WYA	Whyalla	Whyalla Airport	AU	-33.05890	137.51401	1	YWHA	Whyalla	
 WYS	West Yellowstone	Yellowstone Airport	US	44.68840	-111.11800	1	KWYS	West Yellowstone	
@@ -12062,7 +12062,7 @@ AFS	Zarafshan	Sugraly Airport	UZ	41.61380	64.23296	3	UZSN	Zarafshan
 AFT	Bila	Afutara Aerodrome	SB	-9.19139	160.94861	3	AGAF	Bila	
 AGD	Anggi-Papua Island	Anggi Airport	ID	-1.38580	133.87370	3		Anggi-Papua Island	
 AGG	Angoram	Angoram Airport	PG	-4.05708	144.07384	3		Angoram	
-AGI	Aguachica	El Paraíso Airport	CO	8.12861	-73.58472	3		Aguachica	
+CO-AGI	Aguachica	El Paraíso Airport	CO	8.12861	-73.58472	3		Aguachica	
 AGK	Kagua	Kagua Airport	PG	-6.39639	143.85361	3		Kagua	
 AGL	Wanigela	Wanigela Airport	PG	-9.33750	149.15556	3	AYWG	Wanigela	
 AGO	Magnolia	Magnolia Municipal Airport / Ralph C Weiser Field	US	33.22800	-93.21700	3	KAGO	Magnolia	
@@ -12249,7 +12249,7 @@ AN03	Skwentna	Alaska View Airport	US	61.99194	-151.36097	3		Skwentna
 AN04	Palmer	Dorcol Airport	US	61.70428	-149.21612	3		Palmer	
 AN37	Jonesboro	Frog Pond Airport	US	35.78226	-90.65196	3		Jonesboro	
 ANA	Lolgorien	Angama Mara Airport	KE	-1.27159	34.95467	3		Lolgorien	
-ANG	Angaur Island	Angaur	PW	6.90683	134.14539	3		Angaur Island	
+PW-ANG	Angaur Island	Angaur	PW	6.90683	134.14539	3		Angaur Island	
 ANJ	Zanaga	Zanaga Airport	CG	-2.84665	13.82115	3	FCBZ	Zanaga	
 ANL	Andulo	Andulo Airport	AO	-11.47230	16.71090	3		Andulo	
 ANO	Angoche	Angoche Airport	MZ	-16.18187	39.94522	3	FQAG	Angoche	
@@ -13993,7 +13993,7 @@ BIN	Bamyan	Bamyan Airport	AF	34.80892	67.81663	3	OABN	Bamyan
 BIND	Nýjidalur	Nýjidalur Airport	IS	64.71957	-18.06703	3	BIND	Nýjidalur	
 BIP	Bulimba Airport	Bulimba Airport	AU	-16.88080	143.47900	3			
 BIRS	Reykjanes	Reykjanes Airport	IS	65.91420	-22.42140	3	BIRS	Reykjanes	
-BISA	Sandá	Sandá Airport	IS	65.13440	-19.66310	3		Sandá	
+IS-BISA	Sandá	Sandá Airport	IS	65.13440	-19.66310	3		Sandá	
 BISA	Sauðár	Sauðárflugvöllur	IS	64.84222	-16.03639	3	BISA	Sauðár	
 BISF	Selfoss	Selfoss Airport	IS	63.92920	-21.03780	3	BISF	Selfoss	
 BISG	Kalfatellsstadhur	Steinasandur Airport	IS	64.16547	-15.91334	3		Kalfatellsstadhur	
@@ -14034,7 +14034,7 @@ BKX	Brookings	Brookings Regional Airport	US	44.30480	-96.81690	3	KBKX	Brookings
 BLC	Bali	Bali Airport	CM	5.89528	10.03389	3	FKKG	Bali	
 BLG	Belaga	Belaga Airport	MY	2.65214	113.76704	3	WBGC	Belaga	
 BLM	Belmar/Farmingdale	Monmouth Executive Airport	US	40.18690	-74.12490	3	KBLM	Belmar/Farmingdale	
-BLM	San Quintín	Muñoz Landing Airstrip	MX	28.89195	-113.52872	3		San Quintín	
+MX-BLM	San Quintín	Muñoz Landing Airstrip	MX	28.89195	-113.52872	3		San Quintín	
 BLO	Blönduós	Blönduós Airport	IS	65.64500	-20.28750	3	BIBL	Blönduós	
 BLP	Bellavista	Huallaga Airport	PE	-7.06056	-76.58220	3		Bellavista	
 BLS	Bollon Airport	Bollon Airport	AU	-28.05125	147.48180	3	YBLL		
@@ -17024,7 +17024,7 @@ CDC3	Dawson Creek	Flying L Ranch Airport	CA	55.81949	-120.46028	3		Dawson Creek
 CDC4	Saint-Quentin	Saint-Quentin Airport	CA	47.52110	-67.42110	3		Saint-Quentin	
 CDC5	Oie Lake	Dougall Campbell Field	CA	52.01080	-121.21070	3		Oie Lake	
 CDD	Cauquira	Cauquira Airport	HN	15.31667	-83.59167	3		Cauquira	
-CDD	Crane Lake	Scotts Seaplane Base	US	48.26660	-92.48350	3		Crane Lake	
+US-CDD	Crane Lake	Scotts Seaplane Base	US	48.26660	-92.48350	3		Crane Lake	
 CDD2	Porters Lake	Porters Lake Water Aerodrome	CA	44.71218	-63.29851	3		Porters Lake	
 CDD3	Ste-Agnès-de-Dundee	Ste-Agnès-de-Dundee Airport	CA	45.04772	-74.34010	3		Ste-Agnès-de-Dundee	
 CDF2	Teeswater	Teeswater (Dent Field) Aerodrome	CA	43.99400	-81.29400	3		Teeswater	
@@ -17393,7 +17393,7 @@ CJH3	Maidstone	Maidstone Airport	CA	53.09792	-109.32882	3		Maidstone
 CJH4	Ferland	Ferland Airport	CA	49.44500	-106.93200	3		Ferland	
 CJH6	Atikokan	Atikokan Seaplane Base	CA	48.76670	-91.66670	3		Atikokan	
 CJH8	Leask	Leask Airport	CA	53.01670	-106.75000	3		Leask	
-CJJ	Cresco	Ellen Church Field	US	43.36530	-92.13310	3		Cresco	
+US-CJJ	Cresco	Ellen Church Field	US	43.36530	-92.13310	3		Cresco	
 CJJ2	Glenboro	Glenboro Airport	CA	49.55000	-99.33330	3		Glenboro	
 CJJ3	Wildwood	Wildwood / Loche Mist Farms Airstrip	CA	53.54653	-115.26066	3		Wildwood	
 CJJ4	Deloraine	Deloraine Airport	CA	49.15060	-100.50100	3		Deloraine	
@@ -18232,7 +18232,7 @@ CRV8	Arviat	Arviat Water Aerodrome	CA	61.14720	-94.11580	3		Arviat
 CRW3	Lake Muskoka	Rankin Island Water Aerodrome	CA	44.97482	-79.44218	3		Lake Muskoka	
 CRX	Corinth	Roscoe Turner Airport	US	34.91500	-88.60350	3	KCRX	Corinth	
 CRY	Carlton Hill	Carlton Hill Airport	AU	-15.50190	128.53400	3		Carlton Hill	
-CSA	Calchin	Aerocampo CSA airport	AR	-31.66145	-63.27713	3		Calchin	
+AR-CSA	Calchin	Aerocampo CSA airport	AR	-31.66145	-63.27713	3		Calchin	
 CSA2	Lac Agile	Lac Agile (Mascouche) Airport	CA	45.79190	-73.63810	3		Lac Agile	
 CSA4	Montréal	Boisvert & Fils Seaplane Base	CA	45.64560	-73.59690	3		Montréal	
 CSA5	Saguenay	St-Charles-de-Bourget Water Aerodrome	CA	48.50910	-71.46320	3		Saguenay	
@@ -18297,7 +18297,7 @@ CSP8	Lac Sept-Îles Seaplane Base	Lac Sept-Îles Seaplane Base	CA	46.93970	-71.7
 CSP9	Ste-Anne-du-Lac	Ste-Anne-du-Lac Seaplane Base	CA	46.88582	-75.32679	3		Ste-Anne-du-Lac	
 CSQ	Creston	Creston Municipal Airport	US	41.02140	-94.36330	3	KCSQ	Creston	
 CSQ3	Valcourt	Valcourt Airport	CA	45.48110	-72.31030	3		Valcourt	
-CSR	Anchorage	Campbell Airstrip	US	61.15870	-149.78101	3		Anchorage	
+US-CSR	Anchorage	Campbell Airstrip	US	61.15870	-149.78101	3		Anchorage	
 CSR	Casuarito	Casuarito Airport	CO	5.83333	-68.13333	3		Casuarito	
 CSR2	Swan River	PVA1 Airport	CA	52.16854	-101.59113	3		Swan River	
 CSR3	Victoriaville	Victoriaville Airport	CA	46.11060	-71.93191	3		Victoriaville	
@@ -18557,7 +18557,7 @@ CYAU	Greenfield	Liverpool South Shore Regional Airport	CA	44.23030	-64.85610	3	C
 CYAX	Lac du Bonnet	Lac du Bonnet Airport	CA	50.29440	-96.01000	3	CYAX	Lac du Bonnet	
 CYBP	Brooks	Brooks Regional Airport	CA	50.63360	-111.92600	3		Brooks	
 CYD	Maya Flats	San Ignacio Town (Maya Flats) Airstrip	BZ	17.10487	-89.10113	3		Maya Flats	
-CYD	Mulegé	Ejidal de San Ignacio Airstrip	MX	27.29060	-112.88510	3		Mulegé	
+MX-CYD	Mulegé	Ejidal de San Ignacio Airstrip	MX	27.29060	-112.88510	3		Mulegé	
 CYD2	Graham Lake	Yellow Dog Lodge Seaplane Base	CA	62.89056	-113.86778	3		Graham Lake	
 CYDC	Town of Princeton	Princeton Airport	CA	49.46810	-120.51100	3	CYDC	Town of Princeton	
 CYEA	Empress	Empress Airport	CA	50.93330	-110.01300	3		Empress	
@@ -20891,7 +20891,7 @@ FABM	Bethlehem	Bethlehem Airport	ZA	-28.24840	28.33610	3	FABM	Bethlehem
 FABO	Bothaville	Hendrik Potgieter Airport	ZA	-27.36680	26.62920	3	FABO	Bothaville	
 FABP	Santoy	Black Rock Airport	ZA	-27.12972	22.84625	3	FABP	Santoy	
 FABS	Brits	Brits Airport	ZA	-25.53230	27.77590	3	FABS	Brits	
-FABV	Brandviei	Brandviei Airfield	ZA	-30.46777	20.46942	3		Brandviei	
+ZA-FABV	Brandviei	Brandviei Airfield	ZA	-30.46777	20.46942	3		Brandviei	
 FABV	Gcuwa	Butterworth Airport	ZA	-32.31828	28.13491	3	FABV	Gcuwa	
 FABW	Beaufort West	Karoo Gateway Airport	ZA	-32.30640	22.66715	3	FABW	Beaufort West	
 FABX	Virginia	Beatrix Airport	ZA	-28.24500	26.77190	3		Virginia	
@@ -20964,7 +20964,7 @@ FAHU	H.M.S.Bastard Memorial	H M S Bastard Memorial Airport	ZA	-30.54250	29.49900
 FAIA	Itala	Itala Airport	ZA	-27.53183	31.29986	3	FAIA	Itala	
 FAIS	Nyoni	Isithebe Airport	ZA	-29.10598	31.40727	3	FAIS	Nyoni	
 FAIV	Ingwavuma	Ingwavuma Airport	ZA	-27.11710	32.00870	3	FAIV	Ingwavuma	
-FAIW	Indwe	Indwe Airport	ZA	-31.48559	27.35034	3		Indwe	
+ZA-FAIW	Indwe	Indwe Airport	ZA	-31.48559	27.35034	3		Indwe	
 FAIW	Ingwelala	Ingwelala	ZA	-24.16212	31.39501	3	FAIW	Ingwelala	
 FAJC	Jackalberry Airstrip	Jackalberry Airstrip	ZA	-24.50867	31.14214	3	FAJC		
 FAJK	Ganspan	Ganspan Airport	ZA	-27.94167	24.82000	3	FAJK	Ganspan	
@@ -20974,7 +20974,7 @@ FAK	False Island	False Island Seaplane Base	US	57.53220	-135.21300	3		False Isla
 FAKA	Kagga Kamma Private Game Reserve	Kagga Kamma Airport	ZA	-32.73236	19.54007	3	FAKA	Kagga Kamma Private Game Reserve	
 FAKB	Kosi Bay	Kosibaai Airport	ZA	-27.01826	32.75040	3	FAKB	Kosi Bay	
 FAKE	Keimouth	Keimouth Airport	ZA	-32.69734	28.35629	3	FAKE	Keimouth	
-FAKG	Komati Power Station	Komati Power Station Airport	ZA	-26.09330	29.45560	3		Komati Power Station	
+ZA-FAKG	Komati Power Station	Komati Power Station Airport	ZA	-26.09330	29.45560	3		Komati Power Station	
 FAKG	Kwande Airstrip	Kwande Airstrip	ZA	-33.13396	26.58194	3	FAKG		
 FAKH	Kenhardt	Kenhardt Aerodrome	ZA	-29.32944	21.19180	3		Kenhardt	
 FAKI	Kobb Inn	Kobb Inn Airport	ZA	-32.43380	28.68347	3		Kobb Inn	
@@ -21005,7 +21005,7 @@ FAMJ	Amerspoort	Majuba Power Station Airport	ZA	-27.07930	29.77850	3	FAMJ	Amersp
 FAMP	Matshakatini	Madimbo Airport	ZA	-22.37470	30.88160	3	FAMP	Matshakatini	
 FAMT	Molteno	Molteno Airport	ZA	-31.38960	26.34840	3		Molteno	
 FAMX	Mbazwana	Mbazwana Airport	ZA	-27.48140	32.59390	3		Mbazwana	
-FAMY	Malmesbury	Malmesbury Airport	ZA	-33.48613	18.71031	3		Malmesbury	
+ZA-FAMY	Malmesbury	Malmesbury Airport	ZA	-33.48613	18.71031	3		Malmesbury	
 FAMY	Mazeppa Bay	Mazeppa Bay Airport	ZA	-32.47215	28.65052	3	FAMY	Mazeppa Bay	
 FAND	Sappi / Ngodwana	Sappi / Ngodwana	ZA	-25.58868	30.62236	3	FAND		
 FANI	N’tsiri Airstrip	N’tsiri Airstrip	ZA	-24.16431	31.34582	3	FANI		
@@ -23932,7 +23932,7 @@ HAAD	Adaba	Adaba Airport	ET	7.02295	39.27316	3	HAAD	Adaba
 HAAL	Addis Ababa	Lideta Army Airport	ET	9.00369	38.72550	3	HAAL	Addis Ababa	
 HAB	Hamilton	Marion County Rankin Fite Airport	US	34.11760	-87.99820	3	KHAB	Hamilton	
 HABC	Baco	Baco Airport	ET	5.78333	36.55000	3		Baco	
-HAD	Casper	Harford Field	US	42.92369	-106.31011	3		Casper	
+US-HAD	Casper	Harford Field	US	42.92369	-106.31011	3		Casper	
 HADO	Dodola	Dodola Airport	ET	7.02056	39.05110	3	HADO	Dodola	
 HAF	Half Moon Bay	Half Moon Bay Airport	US	37.51340	-122.50100	3	KHAF	Half Moon Bay	
 HAI	Three Rivers	Three Rivers Municipal Dr Haines Airport	US	41.95980	-85.59340	3	KHAI	Three Rivers	
@@ -27691,7 +27691,7 @@ KK89	Macon	Macon Fowler Memorial Airport	US	39.72870	-92.46450	3		Macon
 KK94	La Crosse	Rush County Airport	US	38.54682	-99.28983	3		La Crosse	
 KKD	Kokoda	Kokoda Airport	PG	-8.88468	147.73096	3	AYKO	Kokoda	
 KKG	Konawaruk	Konawaruk Airport	GY	5.26840	-58.99500	3	SYKZ	Konawaruk	
-KKI	Akiachak	Akiachak Seaplane Base	US	60.90790	-161.43500	3		Akiachak	
+US-KKI	Akiachak	Akiachak Seaplane Base	US	60.90790	-161.43500	3		Akiachak	
 KKK	Kalakaket Creek	Kalakaket Creek AS Airport	US	64.41663	-156.82039	3		Kalakaket Creek	
 KKL	Karluk Lake	Karluk Lake Seaplane Base	US	57.36700	-154.02800	3		Karluk Lake	
 KKO	Kaikohe	Kaikohe Airport	NZ	-35.45110	173.81700	3	NZKO	Kaikohe	
@@ -28118,7 +28118,7 @@ KPYN	Piedmont	Piedmont Municipal Airport	US	37.12670	-90.71290	3		Piedmont
 KPYP	Centre	Centre-Piedmont-Cherokee County Regional Airport	US	34.08998	-85.61007	3		Centre	
 KPYX	Perryton	Perryton Ochiltree County Airport	US	36.41290	-100.75200	3		Perryton	
 KPZQ	Rogers City	Presque Isle County Airport	US	45.40710	-83.81290	3		Rogers City	
-KQA	Akutan	Akutan Seaplane Base	US	54.13377	-165.77890	3		Akutan	
+US-KQA	Akutan	Akutan Seaplane Base	US	54.13377	-165.77890	3		Akutan	
 KQL	Kol	Kol Airport	PG	-5.73117	144.84600	3	AYOL	Kol	
 KR-0011	Jukbyeon-myeon	Jukbyeon Emergency Airstrip	KR	37.05953	129.40929	3		Jukbyeon-myeon	
 KR-0017	Yeongam	Yeongam Airport	KR	34.69597	126.51954	3		Yeongam	
@@ -28446,7 +28446,7 @@ KW96	Quinton	New Kent County Airport	US	37.50320	-77.12550	3		Quinton
 KWD	Kavadja	Kavadja Airport	CF	7.96494	23.52602	3		Kavadja	
 KWF	Waterfall	Waterfall Seaplane Base	US	55.29630	-133.24300	3		Waterfall	
 KWH	Khwahan	Khwahan Airport	AF	37.89002	70.20383	3	OAHN	Khwahan	
-KWK	Kwigillingok	Kwigillingok Seaplane Base	US	59.83670	-163.14000	3		Kwigillingok	
+US-KWK	Kwigillingok	Kwigillingok Seaplane Base	US	59.83670	-163.14000	3		Kwigillingok	
 KWO	Kawito	Kawito Airport	PG	-7.97701	142.82358	3	AYKW	Kawito	
 KWS	Kwailabesi	Kwailabesi Airport	SB	-8.36051	160.77513	3	AGKW	Kwailabesi	
 KX04	Apopka	Orlando Apopka Airport	US	28.70720	-81.58170	3		Apopka	
@@ -28787,7 +28787,7 @@ LEOT	Ontur	Ontur Airfield	ES	38.61568	-1.52648	3		Ontur
 LEP	Leopoldina	Leopoldina Airport	BR	-21.46823	-42.72708	3		Leopoldina	
 LEPI	Casas de los Pinos	Casas de los Pinos Airfield	ES	39.29820	-2.37872	3		Casas de los Pinos	
 LEPR	Palma del Rio	Palma del Río Airfield	ES	37.71438	-5.21523	3		Palma del Rio	
-LEPZ	Los Pozuelos de Calatrava, Ciudad Real	Los Pozuelos de Calatrava Airfield	ES	38.91168	-4.18973	3		Los Pozuelos de Calatrava, Ciudad Real	
+ES-LEPZ	Los Pozuelos de Calatrava, Ciudad Real	Los Pozuelos de Calatrava Airfield	ES	38.91168	-4.18973	3		Los Pozuelos de Calatrava, Ciudad Real	
 LEPZ	Pozo-Cañada	Aeródromo de Pozo-Cañada	ES	38.79776	-1.76030	3	LEPZ	Pozo-Cañada	
 LERE	Requena	Aeródromo Requena El Rebollar	ES	39.47470	-1.03444	3		Requena	
 LERM	Robledillo De Mohernando	Robledillo De Mohernando Airfield	ES	40.86530	-3.24778	3		Robledillo De Mohernando	
@@ -29051,7 +29051,7 @@ LFPQ	Fontenay-Trésigny	Fontenay-Trésigny Aerodrome	FR	48.70628	2.90285	3		Font
 LFPU	Moret-Loing-et-Orvanne, Seine-et-Marne	Moret-Episy Airfield	FR	48.34119	2.79852	3		Moret-Loing-et-Orvanne, Seine-et-Marne	
 LFPX	Chavenay, Yvelines	Chavenay-Villepreux Airfield	FR	48.84232	1.98050	3	LFPX	Chavenay, Yvelines	
 LFPZ	Saint-Cyr-l'École, Yvelines	Saint-Cyr-l'École Airport	FR	48.81246	2.06753	3		Saint-Cyr-l'École, Yvelines	
-LFQ	Linfen (Yaodu)	Linfen Yaomiao Airport	CN	36.04108	111.49168	3		Linfen (Yaodu)	
+CN-LFQ	Linfen (Yaodu)	Linfen Yaomiao Airport	CN	36.04108	111.49168	3		Linfen (Yaodu)	
 LFQA	Prunay, Marne	Reims-Prunay Airfield	FR	49.20870	4.15658	3		Prunay, Marne	
 LFQC	Chanteheux	Lunéville-Croismare Airfield	FR	48.59326	6.54542	3		Chanteheux	
 LFQD	Saint-Laurent-Blangy	Arras-Roclincourt Airfield	FR	50.32390	2.80278	3		Saint-Laurent-Blangy	
@@ -29596,7 +29596,7 @@ LSPO	Olten	Olten Airfield	CH	47.34131	7.88494	3		Olten
 LSPU	Münster	Münster Airfield	CH	46.48030	8.26333	3	LSPU	Münster	
 LSPV	Wangen	Wangen-Lachen Airfield	CH	47.20484	8.86735	3	LSPV	Wangen	
 LSQ	Los Angeles	María Dolores Airport	CL	-37.40170	-72.42540	3	SCGE	Los Angeles	
-LSR	Lost River	Lost River 1 Airport	US	65.39835	-167.16768	3		Lost River	
+US-LSR	Lost River	Lost River 1 Airport	US	65.39835	-167.16768	3		Lost River	
 LSS	Les Saintes	Terre-de-Haut Airport	GP	15.86440	-61.58060	3	TFFS	Les Saintes	
 LSTA	Raron	Raron Airfield	CH	46.30449	7.81909	3	LSTA	Raron	
 LSTB	Sugiez	Bellechasse Airfield	CH	46.97931	7.13253	3		Sugiez	
@@ -30052,7 +30052,7 @@ MFF	Moanda	Moanda Airport	GA	-1.52656	13.25133	3	FOOD	Moanda
 MFI	Marshfield	Marshfield Municipal Airport	US	44.63690	-90.18930	3	KMFI	Marshfield	
 MFL	Wando Vale	Mount Full Stop Airport	AU	-19.67000	144.88520	3		Wando Vale	
 MFN	Milford Sound Airport	Milford Sound Airport	NZ	-44.67330	167.92300	3	NZMF		
-MFN	Willow	Minuteman Lake Seaplane Base	US	61.72130	-150.04700	3		Willow	
+US-MFN	Willow	Minuteman Lake Seaplane Base	US	61.72130	-150.04700	3		Willow	
 MFO	Manguna	Manguna Airport	PG	-5.57778	151.79233	3		Manguna	
 MFP	Manners Creek Airport	Manners Creek Airport	AU	-22.10000	137.98300	3	YMCR		
 MFS	Miraflores	Miraflores Airport	CO	1.35000	-71.94440	3	SKMF	Miraflores	
@@ -33363,7 +33363,7 @@ NY91	Peterboro	Smithfield Airport	US	42.99403	-75.70277	3		Peterboro
 NY94	Rhinebeck	Old Rhinebeck Aerodrome	US	41.97150	-73.86290	3		Rhinebeck	
 NY96	Mexico	Mexico Airdrome Airport	US	43.42670	-76.19380	3		Mexico	
 NY97	Morrisonville	Northway Airport	US	44.66670	-73.56620	3		Morrisonville	
-NYA	Natya Airport	Natya Airport	AU	-35.16280	143.36780	3			
+AU-NYA	Natya Airport	Natya Airport	AU	-35.16280	143.36780	3			
 NYE	Nyeri	Nyeri Airport	KE	-0.36441	36.97848	3	HKNI	Nyeri	
 NYN	Nyngan Airport	Nyngan Airport	AU	-31.55064	147.20297	3	YNYN		
 NYR	Nyurba	Nyurba Airport	RU	63.29670	118.34195	3	UENN	Nyurba	
@@ -33459,7 +33459,7 @@ NZ-0121	Thorpe	Thorpe / Baton Outlet Strip	NZ	-41.35780	172.95110	3		Thorpe
 NZ12	Palmer Station	Palmer Station Airport	AQ	-64.77458	-64.03591	3		Palmer Station	
 NZA	Nzagi	Nzagi Airport	AO	-7.71694	21.35820	3	FNZG	Nzagi	
 NZAE	Mount Tarawera	Mount Tarawera Airport	NZ	-38.23300	176.51700	3		Mount Tarawera	
-NZAN	Alfredton	Alfredton Airport	NZ	-40.69810	175.85600	3		Alfredton	
+NZ-NZAN	Alfredton	Alfredton Airport	NZ	-40.69810	175.85600	3		Alfredton	
 NZAN	Anama	Anama airstrip	NZ	-43.79376	171.39393	3	NZAN	Anama	
 NZAW	Aukland	Auckland Harbour Water Aerodrome	NZ	-36.83333	174.76667	3	NZAW	Aukland	
 NZBA	Balclutha	Balclutha Aerodrome	NZ	-46.24566	169.74888	3	NZBA	Balclutha	
@@ -33952,7 +33952,7 @@ OMJ	Nagasaki	JMSDF Omura Air Base	JP	32.92805	129.93417	3	RJDU	Nagasaki
 OMK	Omak	Omak Airport	US	48.46440	-119.51800	3	KOMK	Omak	
 OMLW	Zayed City	Liwa Air Base	AE	23.65128	53.82444	3	OMLW	Zayed City	
 OMM	Marmul	Marmul Airport	OM	18.13900	55.17900	3	OOMX	Marmul	
-OMN	Osmanabad	Osmanabad Airport	IN	18.28100	76.05740	3		Osmanabad	
+IN-OMN	Osmanabad	Osmanabad Airport	IN	18.28100	76.05740	3		Osmanabad	
 OMQF	Al Qaffay	Al Qaffay Airport	AE	24.58956	51.72729	3	OMQF	Al Qaffay	
 OMRJ	Jazirah Airport	Jazirah Airport	AE	25.66496	55.77441	3	OMRJ		
 OMRS	Al Duhaisah	Al Saqr Field	AE	25.75294	55.95923	3	OMRS	Al Duhaisah	
@@ -36182,7 +36182,7 @@ SC98	Goose Creek	Mount Holly Airport	US	33.05430	-80.08340	3		Goose Creek
 SC99	Lexington	Whiteplains Airport	US	33.96390	-81.35920	3		Lexington	
 SCA	Santa Catalina	Santa Catalina Airport	CO	8.50000	-76.17500	3		Santa Catalina	
 SCAB	La Lumbrera	El Alba Airport	CL	-33.65875	-71.29014	3	SCAB	La Lumbrera	
-SCAD	Ovalle	Santa Adriana Airport	CL	-30.62861	-71.27306	3		Ovalle	
+CL-SCAD	Ovalle	Santa Adriana Airport	CL	-30.62861	-71.27306	3		Ovalle	
 SCAD	Talagante	Grupo Tamarena Airport	CL	-33.71616	-70.97366	3	SCAD	Talagante	
 SCAE	Arica	El Buitre Airport	CL	-18.50894	-70.29071	3	SCAE	Arica	
 SCAG	Palmilla	Agua Santa Airport	CL	-34.55148	-71.33589	3		Palmilla	
@@ -36209,7 +36209,7 @@ SCBQ	Santiago	El Bosque Airbase	CL	-33.56180	-70.68840	3	SCBQ	Santiago
 SCBR	Lago Brown	Lago Brown Airport	CL	-47.38833	-72.32679	3	SCBR	Lago Brown	
 SCBS	Bahia Posesion	Posesión Airport	CL	-52.29259	-68.93303	3	SCBS	Bahia Posesion	
 SCBT	Cochamo	Rincón Bonito Airport	CL	-42.02645	-72.09914	3	SCBT	Cochamo	
-SCBU	Molina	El Baúl Airstrip	CL	-35.34143	-70.91080	3		Molina	
+CL-SCBU	Molina	El Baúl Airstrip	CL	-35.34143	-70.91080	3		Molina	
 SCBU	Retiro	Bureo Airport	CL	-35.87172	-71.83207	3	SCBU	Retiro	
 SCBV	Rio Claro	Bellavista Airport	CL	-35.18584	-71.29618	3	SCBV	Rio Claro	
 SCCA	Cauquenes	El Boldo Airport	CL	-35.97139	-72.22500	3	SCCA	Cauquenes	
@@ -39378,7 +39378,7 @@ SLCM	Camacho	Camacho Airport	BO	-11.50506	-67.68501	3	SLCM	Camacho
 SLCN	Charaña	Charaña Airport	BO	-17.59470	-69.43310	3		Charaña	
 SLCQ	Chiquitos Airport	Chiquitos Airport	BO	-18.52220	-60.68040	3	SLCQ		
 SLCR	Carrasco	Carrasco Airport	BO	-17.21247	-64.55299	3	SLCR	Carrasco	
-SLCR	M. Caballero	Comarapa Airport	BO	-17.91360	-64.51780	3		M. Caballero	
+BO-SLCR	M. Caballero	Comarapa Airport	BO	-17.91360	-64.51780	3		M. Caballero	
 SLCS	Nor Lipez	Cerdas Airport	BO	-20.80833	-66.40111	3		Nor Lipez	
 SLCT	Mamore	Choreti Airport	BO	-13.51450	-64.96520	3		Mamore	
 SLCU	Sud Cinti	Culpina Airport	BO	-20.83333	-64.96667	3		Sud Cinti	
@@ -39392,7 +39392,7 @@ SLDM	Chiquitos	Don Mario Airport	BO	-17.36304	-59.70144	3	SLDM	Chiquitos
 SLDN	Yacuma	El Desengano Airport	BO	-14.27360	-65.44000	3		Yacuma	
 SLEA	Yacuma	El Cocal Airport	BO	-13.56995	-66.07184	3		Yacuma	
 SLEC	Velasco	El Carmen de Ruiz Airport	BO	-16.03414	-61.06639	3	SLEC	Velasco	
-SLEC	Yacuma	El Cairo Airport	BO	-13.78333	-66.40000	3		Yacuma	
+BO-SLEC	Yacuma	El Cairo Airport	BO	-13.78333	-66.40000	3		Yacuma	
 SLEE	Tesoro	El Escondido Airport	BO	-21.46700	-63.35280	3		Tesoro	
 SLEF	Yacuma	El Triunfo Airport	BO	-13.88333	-65.76667	3		Yacuma	
 SLEH	Mamore	El Rancho Airport	BO	-13.05000	-65.03333	3		Mamore	
@@ -39475,12 +39475,12 @@ SLSF	San Rafael Airport	San Rafael Airport	BO	-17.28910	-62.30400	3
 SLSG	Yacuma	San Miguel De Gaser Airport	BO	-13.90210	-66.15670	3		Yacuma	
 SLSH	Sud Yungas	Santa Ana De Huachi Airport	BO	-15.49472	-67.44241	3		Sud Yungas	
 SLSJ	Federico Román	San Juan Pando Airport	BO	-10.03991	-65.96302	3	SLSJ	Federico Román	
-SLSJ	Ladislao Cabrera	Salinas Airport	BO	-19.50000	-67.33334	3		Ladislao Cabrera	
+BO-SLSJ	Ladislao Cabrera	Salinas Airport	BO	-19.50000	-67.33334	3		Ladislao Cabrera	
 SLSK	A. Ibañez	Santa Rosa Del Sara Airport	BO	-17.10472	-63.60837	3		A. Ibañez	
 SLSL	Espiritu, Velasco	Santa Anita de Los Robles Airport	BO	-16.22692	-60.54645	3	SLSL	Espiritu, Velasco	
 SLSN	Gran Chaco	Sanandita Airport	BO	-21.65000	-63.60000	3		Gran Chaco	
 SLSP	Chiquitos	San Pablo Airport	BO	-17.55721	-59.88676	3	SLSP	Chiquitos	
-SLSP	Gran Chaco	Sipuati Airport	BO	-21.06875	-63.10959	3		Gran Chaco	
+BO-SLSP	Gran Chaco	Sipuati Airport	BO	-21.06875	-63.10959	3		Gran Chaco	
 SLSQ	Santiago de Chiquitos	Santiago De Chiquitos Airport	BO	-18.34580	-59.60480	3		Santiago de Chiquitos	
 SLSS	Sunsas, Germán Busch	Sunsas Airport	BO	-18.47536	-58.27646	3	SLSS	Sunsas, Germán Busch	
 SLT	Salida	Salida Airport - Harriet Alexander Field	US	38.53830	-106.04900	3	KANK	Salida	
@@ -41108,7 +41108,7 @@ SVFU	San Antonio de Caparo	La Fortuna Airport	VE	7.58333	-71.46667	3		San Antoni
 SVFW	Finca Villa Carrara II Airport	Finca Villa Carrara II Airport	VE	9.86800	-63.75217	3			
 SVFX	La Fe de Apure Airport	La Fe de Apure Airport	VE	7.21333	-69.49667	3			
 SVFY	Finca Yacurito Airport	Finca Yacurito Airport	VE	9.03333	-69.10000	3			
-SVGA	Agropecuaria Gamma Airport	Agropecuaria Gamma Airport	VE	8.75000	-70.00000	3			
+VE-SVGA	Agropecuaria Gamma Airport	Agropecuaria Gamma Airport	VE	8.75000	-70.00000	3			
 SVGA	La Paragua	La Paragua Airport	VE	6.83509	-63.34949	3	SVGA	La Paragua	
 SVGC	La Gran China Airport	La Gran China Airport	VE	9.77708	-72.48680	3			
 SVGE	Ganadería Pedernales Airport	Ganadería Pedernales Airport	VE	9.21000	-69.58167	3			
@@ -41156,7 +41156,7 @@ SVKL	Las Clavellinasmer	Las Clavellinas Airport	VE	9.32500	-70.97500	3		Las Clav
 SVKN	Caño Negro Airport	Caño Negro Airport	VE	5.50000	-65.61833	3			
 SVLA	Las Colmenas	Las Adjuntas Airport	VE	9.01667	-63.75000	3		Las Colmenas	
 SVLB	La Blanquilla - Isla Margarita	La Blanquilla Airport	VE	11.82071	-64.58622	3		La Blanquilla - Isla Margarita	
-SVLC	El Lucero	El Lucero de Apure Airport	VE	6.98333	-68.06667	3		El Lucero	
+VE-SVLC	El Lucero	El Lucero de Apure Airport	VE	6.98333	-68.06667	3		El Lucero	
 SVLC	La Centella Airport	La Centella Airport	VE	6.94167	-65.89167	3	SVLC		
 SVLD	Mata de Vino	Las Brisas Airport	VE	7.20333	-69.53667	3		Mata de Vino	
 SVLE	La Esmeralda	La Esmeralda Airport	VE	3.17221	-65.54076	3	SVLE	La Esmeralda	
@@ -41165,11 +41165,11 @@ SVLH	Banco del Medio	Las Delicias Airport	VE	7.16667	-69.38333	3		Banco del Medi
 SVLI	La Alcancía Airport	La Alcancía Airport	VE	7.30698	-67.35287	3			
 SVLJ	La Ceiba	La Vieja Airport	VE	9.68333	-64.18333	3		La Ceiba	
 SVLK	Hato Macolla Airport	Hato Macolla Airport	VE	6.16667	-69.16666	3			
-SVLL	Callejas	Callejas Airport	VE	7.99376	-69.63490	3		Callejas	
+VE-SVLL	Callejas	Callejas Airport	VE	7.99376	-69.63490	3		Callejas	
 SVLL	El Callao	El Callao Airport	VE	7.33335	-61.82994	3	SVLL	El Callao	
 SVLM	Las Flores Airport	Las Flores Airport	VE	9.49794	-62.90131	3			
 SVLN	La Candelaria Airport	La Candelaria Airport	VE	10.72670	-68.33350	3			
-SVLP	Las Lagunitas Airport	Las Lagunitas Airport	VE	6.93333	-68.36667	3			
+VE-SVLP	Las Lagunitas Airport	Las Lagunitas Airport	VE	6.93333	-68.36667	3			
 SVLP	Luepa	Luepa Airport	VE	5.79164	-61.44072	3	SVLP	Luepa	
 SVLS	Las Corobas Airport	Las Corobas Airport	VE	6.76667	-68.35000	3			
 SVLT	La Argentina Airport	La Argentina Airport	VE	7.58333	-69.18333	3			
@@ -41178,7 +41178,7 @@ SVLW	Los Aguacates Airport	Los Aguacates Airport	VE	10.06833	-68.02167	3
 SVLX	La Yaguita Airport	La Yaguita Airport	VE	6.96667	-69.35000	3			
 SVLY	La Yagua Airport	La Yagua Airport	VE	7.28333	-68.53333	3			
 SVLZ	Las Cruces Airport	Las Cruces Airport	VE	8.32888	-68.75200	3			
-SVMA	La Mona Airport	La Mona Airport	VE	10.14432	-68.19918	3			
+VE-SVMA	La Mona Airport	La Mona Airport	VE	10.14432	-68.19918	3			
 SVMA	Maripa	Maripa Airport	VE	7.45448	-65.17621	3	SVMA	Maripa	
 SVMB	El Embrujo Airport	El Embrujo Airport	VE	8.67167	-66.50500	3			
 SVME	Mapire Airport	Mapire Airport	VE	7.73863	-64.71950	3			
@@ -41196,7 +41196,7 @@ SVMV	Maroa	Maroa Airport	VE	2.72506	-67.54688	3		Maroa
 SVMW	Los Malabares Airport	Los Malabares Airport	VE	7.61667	-72.45000	3			
 SVMX	Las Fernández	Mata Airport	VE	9.20000	-64.05000	3		Las Fernández	
 SVMY	Mayupa Airport	Mayupa Airport	VE	6.25014	-62.78505	3	SVMY		
-SVMY	San Juan de Manapiare	Manapiare Airstrip	VE	5.31320	-66.04977	3		San Juan de Manapiare	
+VE-SVMY	San Juan de Manapiare	Manapiare Airstrip	VE	5.31320	-66.04977	3		San Juan de Manapiare	
 SVMZ	Mantecal	Mantecal Airport	VE	7.55758	-69.14160	3		Mantecal	
 SVNA	Macana Airport	Macana Airport	VE	9.92302	-72.08050	3			
 SVNE	Las Mercedes Airport	Las Mercedes Airport	VE	7.76667	-70.26667	3			
@@ -41228,10 +41228,10 @@ SVOT	San Pablo de Barinas Airport	San Pablo de Barinas Airport	VE	7.76897	-70.63
 SVOW	Coco de Mono Airport	Coco de Mono Airport	VE	7.20000	-68.51667	3			
 SVOZ	San Pablo Paeño Airport	San Pablo Paeño Airport	VE	7.78333	-68.50000	3			
 SVPD	Hato La Ponderosa Airport	Hato La Ponderosa Airport	VE	7.10000	-67.90000	3			
-SVPG	El Progreso Airport	El Progreso Airport	VE	7.13468	-68.57899	3			
+VE-SVPG	El Progreso Airport	El Progreso Airport	VE	7.13468	-68.57899	3			
 SVPG	Pariaguán	Pariaguán Airport	VE	8.81900	-64.73945	3	SVPG	Pariaguán	
 SVPI	Ciudad Piar	Ciudad Piar Airport	VE	7.49300	-63.26917	3	SVPI	Ciudad Piar	
-SVPI	El Paují	El Pauji Airstrip	VE	4.46902	-61.58931	3		El Paují	
+VE-SVPI	El Paují	El Pauji Airstrip	VE	4.46902	-61.58931	3		El Paují	
 SVPJ	Pesurca Airport	Pesurca Airport	VE	6.28333	-69.31667	3			
 SVPK	Las Palmeras Airport	Las Palmeras Airport	VE	7.63333	-69.36667	3			
 SVPN	Espino Airport	Espino Airport	VE	8.56350	-66.01830	3			
@@ -41255,7 +41255,7 @@ SVQP	Miguelón	Miguelón Airport	VE	8.99597	-71.37358	3		Miguelón
 SVQQ	Los Conucos Airport	Los Conucos Airport	VE	9.85000	-65.31667	3			
 SVQS	San Fernando de Apure	Hato Santa Rita Airfield	VE	7.57581	-67.01453	3	SVQS	San Fernando de Apure	
 SVQT	El Terrón Airport	El Terrón Airport	VE	9.38333	-63.26667	3	SVQT		
-SVQT	Los Quitasoles Airport	Los Quitasoles Airport	VE	7.63333	-69.92500	3			
+VE-SVQT	Los Quitasoles Airport	Los Quitasoles Airport	VE	7.63333	-69.92500	3			
 SVQU	San Isidro	Santa Rosa de Guanare Airport	VE	8.74958	-69.72250	3		San Isidro	
 SVQW	Tamatal Airport	Tamatal Airport	VE	8.83333	-66.36667	3			
 SVQX	El Paso	Tamayare Airport	VE	10.56667	-70.13333	3		El Paso	
@@ -41287,9 +41287,9 @@ SVSH	San Juan de Río Claro Airport	San Juan de Río Claro Airport	VE	7.19144	-6
 SVSI	Haoo Piñero	Agropecuaria San Francisco Airport	VE	8.93023	-68.08133	3		Haoo Piñero	
 SVSK	Nuestra Señora del Socorro Airport	Nuestra Señora del Socorro Airport	VE	9.77833	-68.17500	3			
 SVSL	Hacienda Santa Elena de Mirand Airport	Hacienda Santa Elena de Mirand Airport	VE	10.31667	-66.30000	3			
-SVSM	Fundo Santa María Airport	Fundo Santa María Airport	VE	8.33060	-70.27124	3			
+VE-SVSM	Fundo Santa María Airport	Fundo Santa María Airport	VE	8.33060	-70.27124	3			
 SVSM	Punta de Mata	Santa Bárbara de Monagas Airport	VE	9.70226	-63.62542	3	SVSM	Punta de Mata	
-SVSN	Los Siete Samanes Airport	Los Siete Samanes Airport	VE	8.87525	-66.83991	3			
+VE-SVSN	Los Siete Samanes Airport	Los Siete Samanes Airport	VE	8.87525	-66.83991	3			
 SVSN	Sabaneta	Sabaneta Airport	VE	8.74428	-69.91381	3	SVSN	Sabaneta	
 SVSQ	San Leonardo Airport	San Leonardo Airport	VE	7.03333	-68.33334	3			
 SVSU	San Benito Airport	San Benito Airport	VE	10.30222	-72.05222	3			
@@ -41303,9 +41303,9 @@ SVTF	La Trinidad de Ferro Airport	La Trinidad de Ferro Airport	VE	7.40000	-67.95
 SVTG	La Tigra Airport	La Tigra Airport	VE	7.63333	-68.70000	3			
 SVTJ	central Matilde	Central Matilde Airport	VE	10.15790	-68.86160	3		central Matilde	
 SVTK	La Trinidad de Orichuna	La Trinidad de Orichuna Airport	VE	7.10808	-69.78923	3		La Trinidad de Orichuna	
-SVTN	La Trinidad de Barinas Airport	La Trinidad de Barinas Airport	VE	8.13333	-68.66666	3			
+VE-SVTN	La Trinidad de Barinas Airport	La Trinidad de Barinas Airport	VE	8.13333	-68.66666	3			
 SVTN	Turen Airport	Turen Airport	VE	9.27033	-69.11325	3	SVTN		
-SVTO	El Toco	El Toco Airport	VE	9.20000	-64.85000	3		El Toco	
+VE-SVTO	El Toco	El Toco Airport	VE	9.20000	-64.85000	3		El Toco	
 SVTO	Gurí	Tocomita Airport	VE	7.75776	-63.08230	3	SVTO	Gurí	
 SVTP	Playa Pintada Airport	Playa Pintada Airport	VE	10.14109	-65.43776	3			
 SVTT	La Torta Airport	La Torta Airport	VE	9.51126	-66.55390	3			
@@ -47359,7 +47359,7 @@ WRLD	Eaopoto	Eaopoto Airstrip	ID	-3.94970	136.33830	3	WRLD	Eaopoto
 WRLJ	Sangata	Tanjung Bara Airport	ID	0.56050	117.64435	3		Sangata	
 WRLM	Kegata	Kegata Airstrip	ID	-4.04549	135.55891	3		Kegata	
 WRLN	Komopa	Komopa Airstrip	ID	-3.79980	136.47750	3	WRLN	Komopa	
-WRLN	Long Mawang-Borneo Island	Long Mawang Airport	ID	1.79920	114.90430	3		Long Mawang-Borneo Island	
+ID-WRLN	Long Mawang-Borneo Island	Long Mawang Airport	ID	1.79920	114.90430	3		Long Mawang-Borneo Island	
 WRLR	Modio	Modio Airstrip	ID	-4.06638	135.79029	3	WRLR	Modio	
 WRLS	Obogwy	Obogwy Airstrip	ID	-2.83504	137.97224	3	WRLS	Obogwy	
 WRLT	Omban	Omban Airstrip	ID	-4.36938	140.39246	3	WRLT	Omban	
@@ -47977,7 +47977,7 @@ YCRA	Carinda Airport	Carinda Airport	AU	-30.45830	147.70799	3
 YCRD	Currandooley	Currandooley Airport	AU	-35.18433	149.48569	3		Currandooley	
 YCRE	Cressy Aerodrome	Cressy Aerodrome	AU	-38.04259	143.65016	3			
 YCRL	Crookwell	Crookwell Airport	AU	-34.49996	149.46138	3		Crookwell	
-YCRN	Cranbrook Airport	Cranbrook Airport	AU	-34.27962	117.55254	3			
+AU-YCRN	Cranbrook Airport	Cranbrook Airport	AU	-34.27962	117.55254	3			
 YCRN	Mount Direction	Cranbourn Airfield	AU	-41.16117	147.01510	3	YCRN	Mount Direction	
 YCRT	Carrieton Airport	Carrieton Airport	AU	-32.41670	138.51700	3			
 YCSI	Cassilis Rotherw Airport	Cassilis Rotherw Airport	AU	-32.00220	149.96100	3			
@@ -48079,7 +48079,7 @@ YEDE	Edenhope Airport	Edenhope Airport	AU	-37.02022	141.26689	3
 YEDM	Edmund Station Airport	Edmund Station Airport	AU	-23.75000	116.10000	3			
 YEES	Elderslie Airport	Elderslie Airport	AU	-32.59970	151.34000	3			
 YEGA	Engonnia Airport	Engonnia Airport	AU	-29.31117	145.85747	3			
-YEH	Yinchuan	Yinchuan Helanshan Air Base	CN	38.48190	106.00900	3		Yinchuan	
+CN-YEH	Yinchuan	Yinchuan Helanshan Air Base	CN	38.48190	106.00900	3		Yinchuan	
 YEH	Yinchuan	Yinchuan Yueyahu Airport	CN	38.58810	106.53979	3		Yinchuan	
 YEJI	East Jaurdi Airport	East Jaurdi Airport	AU	-30.76950	120.31200	3			
 YELE	Belele Airport	Belele Airport	AU	-26.36743	118.03918	3			
