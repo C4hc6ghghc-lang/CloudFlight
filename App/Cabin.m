@@ -104,7 +104,7 @@ static NSData *transition(BOOL landing) {
     [_voice speakUtterance:speech];
 }
 - (void)departFor:(NSString *)city {
-    [self event:NO script:[NSString stringWithFormat:@"欢迎搭乘云航。本次航班飞往%@。请系好安全带，我们即将起飞。",city]];
+    [self event:NO script:[NSString stringWithFormat:@"本次航班飞往%@。请系好安全带，我们即将起飞。",city]];
 }
 - (void)arriveAt:(NSString *)city {
     [self event:YES script:[NSString stringWithFormat:@"飞机已抵达%@。感谢您的专注，祝您今天愉快。",city]];

@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 int main(void) {
-    for (int minutes=1; minutes<=180; minutes++) {
+    for (int minutes=1; minutes<=1800; minutes++) {
         Clock c = {Boarding,minutes*60,0,0};
         assert(secondsLeft(c,999999)==60*minutes);
         toggleFlight(&c,1000);
@@ -21,13 +21,19 @@ int main(void) {
         toggleFlight(&c,1+minutes*60);
         assert(c.phase==Arrived);
     }
-    Clock fast={Boarding,3600};
-    toggleFlight(&fast,1000);
-    setSpeed(&fast,5,1600);
-    assert(fast.deadline==2200 && secondsLeft(fast,1600)==3000);
-    toggleFlight(&fast,1800);
-    setSpeed(&fast,2,1900);
-    toggleFlight(&fast,2000);
-    assert(fast.deadline==3000 && land(&fast,3001) && fast.logged==1800);
-    puts("Clock OK (180 durations, pause, resume, expiry and duplicate landing)");
+    Clock trip={Boarding};
+    assert(!reserveFlight(&trip,100,600,101));
+    double start=1500000000,end=start+53700;
+    assert(reserveFlight(&trip,start,end,start-86400));
+    assert(!depart(&trip,start-1)&&trip.logged==0);
+    toggleFlight(&trip,start-10);
+    assert(trip.phase==Waiting && secondsLeft(trip,start-30)==53700);
+    assert(depart(&trip,start+60)&&secondsLeft(trip,start+60)==53640);
+    assert(!depart(&trip,start+100)&&!land(&trip,end-1));
+    assert(land(&trip,end)&&trip.logged==53700);
+    trip=(Clock){Boarding};
+    assert(reserveFlight(&trip,start,end,start-1));
+    assert(depart(&trip,end+300)&&land(&trip,end+300));
+    assert(trip.logged==53700&&!land(&trip,end+301));
+    puts("Clock OK (1..1800 minutes, scheduled departure, long-haul, restoration, single landing)");
 }

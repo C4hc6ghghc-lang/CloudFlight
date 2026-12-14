@@ -34,8 +34,8 @@ static double angle(NSInteger a,NSInteger b){
     return acos(fmin(1,fmax(-1,k)));
 }
 double distanceKm(NSInteger a,NSInteger b){ports();return angle(a,b)*6371.0088;}
-double radiusKm(NSInteger minutes,NSInteger speed){
-    return minutes*speed*([Prefs boolForKey:@"extended"]?2100.:850.)/60;
+double radiusKm(NSInteger minutes){
+    return minutes*850./60;
 }
 CLLocationCoordinate2D waypoint(NSInteger a, NSInteger b, double f){
     if(f<=0)return position(a);
@@ -107,12 +107,13 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     MKPointAnnotation *_plane;
     MKGeodesicPolyline *_travelled;
     NSInteger _a,_b;
-    double _last,_followed;
+    double _last,_followed,_angle;
+    AirPath *_visible;
 }
 - (void)showFrom:(NSInteger)a to:(NSInteger)b radius:(double)radius {
     _a=a;_b=b;_last=-1;_followed=-1;
     self.delegate=self;
-    self.overrideUserInterfaceStyle=UIUserInterfaceStyleUnspecified;
+    _visible=_routePath?:[[AirPath alloc] initFrom:a to:b samples:nil];
     self.rotateEnabled=NO;self.pitchEnabled=NO;self.showsCompass=NO;
     [self removeAnnotations:self.annotations];
     [self removeOverlays:self.overlays];
@@ -120,15 +121,25 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     if(radius>0){
         MKCircle *ring=[MKCircle circleWithCenterCoordinate:p[0] radius:1000*radius];
         [self addOverlay:ring];
-        [self setRegion:MKCoordinateRegionMakeWithDistance(p[0],radius*2350,radius*2350) animated:NO];
+        [self setRegion:MKCoordinateRegionMakeWithDistance(p[0],MIN(18000000,radius*2350),MIN(18000000,radius*2350)) animated:NO];
     }else{
-        double range=MAX(15000,distanceKm(a,b)*1450);
-        CLLocationCoordinate2D center=waypoint(a,b,.5);
-        center.latitude=fmax(-80,fmin(80,center.latitude));
-        [self setRegion:MKCoordinateRegionMakeWithDistance(center,range,range) animated:NO];
+        // Unwrap longitude across the date line before fitting the whole route.
+        MKMapRect box=MKMapRectNull;
+        double previous=MKMapPointForCoordinate([_visible point:0]).x;
+        for(int index=0;index<=96;index++){
+            CLLocationCoordinate2D c=[_visible point:index/96.];
+            c.latitude=fmax(-84.,fmin(84.,c.latitude));
+            MKMapPoint p=MKMapPointForCoordinate(c);
+            p.x=previous+remainder(p.x-previous,MKMapSizeWorld.width);
+            previous=p.x;
+            box=MKMapRectUnion(box,MKMapRectMake(p.x,p.y,1,1));
+        }
+        double edge=MIN(47.,self.bounds.size.width*.12);
+        if(self.bounds.size.height>100&&self.bounds.size.width>100)
+            [self setVisibleMapRect:MKMapRectInset(box,-1500,-1500) edgePadding:UIEdgeInsetsMake(edge+12,edge,edge,edge) animated:NO];
     }
     BOOL within=radius==0||distanceKm(a,b)<=radius;
-    if(within)[self addOverlay:[MKGeodesicPolyline polylineWithCoordinates:p count:2]];
+    if(within)[self addOverlay:[_visible line:1]];
     for(int i=0;i<(within?2:1);i++){
         MKPointAnnotation *pin=[MKPointAnnotation new];
         pin.coordinate=p[i];pin.title=airport(i?b:a,NO);[self addAnnotation:pin];
@@ -168,21 +179,21 @@ NSString *cityContext(CLLocationCoordinate2D pt){
 }
 - (void)progress:(double)p{
     if(!_plane || p==_last)return;
-    _plane.coordinate=waypoint(_a,_b,p);
-    CLLocationCoordinate2D start=waypoint(_a,_b,MAX(0,p-.001)),next=waypoint(_a,_b,MIN(1,p+.001));
+    _plane.coordinate=[_visible point:p];
+    CLLocationCoordinate2D start=[_visible point:MAX(0,p-.0001)],next=[_visible point:MIN(1,p+.0001)];
     double dx=remainder(next.longitude-start.longitude,360)*cos(start.latitude*M_PI/180);
-    [self viewForAnnotation:_plane].transform=CGAffineTransformMakeRotation(atan2(start.latitude-next.latitude,dx));
-    if(_trackAircraft&&(fabs(_followed-p)>.001||p>=1)){
-        double range=MAX(10000,MIN(650000,distanceKm(_a,_b)*1000*(.025+.55*sin(M_PI*p))));
+    _angle=atan2(start.latitude-next.latitude,dx);
+    [[self viewForAnnotation:_plane] viewWithTag:31].transform=CGAffineTransformMakeRotation(_angle);
+    if(_trackAircraft&&(fabs(_followed-p)*_visible.length>.4||p>=1)){
+        double range=MAX(10000,MIN(650000,12000+_visible.length*320*pow(sin(M_PI*p),1.7)));
         [self setRegion:MKCoordinateRegionMakeWithDistance(_plane.coordinate,range,range) animated:_followed>=0&&!UIAccessibilityIsReduceMotionEnabled()];
         _followed=p;
     }
-    if(fabs(_last-p)<.003&&p<1)return;
+    if(_last>=0&&fabs(_last-p)*_visible.length<.3&&p<1)return;
     _last=p;
     if(_travelled){[self removeOverlay:_travelled];_travelled=nil;}
     if(p>0){
-        CLLocationCoordinate2D pts[]={position(_a),_plane.coordinate};
-        _travelled=[MKGeodesicPolyline polylineWithCoordinates:pts count:2];
+        _travelled=[_visible line:p];
         [self addOverlay:_travelled];
     }
 }
@@ -211,13 +222,14 @@ NSString *cityContext(CLLocationCoordinate2D pt){
         [v addSubview:point];v.displayPriority=MKFeatureDisplayPriorityDefaultLow;
         v.collisionMode=MKAnnotationViewCollisionModeCircle;
     }else if(pin==_plane){
-        v.frame=CGRectMake(0,0,32,32);v.layer.cornerRadius=16;v.backgroundColor=rgb(0x07131E,.95);
-        v.layer.borderColor=White.CGColor;v.layer.borderWidth=1;
-        UIImageView *glyph=[[UIImageView alloc] initWithFrame:CGRectMake(5,5,22,22)];
-        glyph.contentMode=UIViewContentModeScaleAspectFit;glyph.tintColor=White;
-        [v addSubview:glyph];
-        glyph.image=[[UIImage systemImageNamed:@"airplane" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightHeavy]] imageWithTintColor:White renderingMode:UIImageRenderingModeAlwaysOriginal];
-        v.layer.shadowOpacity=1;v.layer.shadowRadius=4;v.layer.shadowOffset=CGSizeZero;
+        v.frame=CGRectMake(0,0,26,26);
+        BOOL dark=m.traitCollection.userInterfaceStyle==UIUserInterfaceStyleDark||m.mapType!=MKMapTypeStandard;
+        UIImageView *glyph=[[UIImageView alloc] initWithFrame:v.bounds];glyph.tag=31;
+        glyph.contentMode=UIViewContentModeScaleAspectFit;
+        glyph.image=[[UIImage systemImageNamed:@"airplane" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightMedium]] imageWithTintColor:dark?White:rgb(0x09354D,1) renderingMode:UIImageRenderingModeAlwaysOriginal];
+        glyph.transform=CGAffineTransformMakeRotation(_angle);[v addSubview:glyph];
+        v.layer.shadowColor=(dark?UIColor.blackColor:White).CGColor;
+        v.layer.shadowOpacity=1;v.layer.shadowRadius=2.5;v.layer.shadowOffset=CGSizeZero;
         v.zPriority=MKAnnotationViewZPriorityMax;
     }else{
         UILabel *l=[[UILabel alloc] initWithFrame:CGRectMake(0,0,56,23)];
@@ -245,13 +257,14 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     void (^_done)(NSInteger,NSInteger);
     CGFloat _mapHeight;
 }
-- (instancetype)initWithFrame:(CGRect)frame minutes:(NSInteger)minutes speed:(NSInteger)speed done:(void (^)(NSInteger,NSInteger))done {
+- (instancetype)initWithFrame:(CGRect)frame minutes:(NSInteger)minutes done:(void (^)(NSInteger,NSInteger))done {
     if(!(self=[super initWithFrame:frame]))return nil;
     _origin=[Prefs integerForKey:@"from"];_dest=[Prefs integerForKey:@"to"];_pickDest=_inRange=YES;
-    _radius=radiusKm(minutes,speed); _done=[done copy];
+    _radius=radiusKm(minutes); _done=[done copy];
     _map=[[FlightMap alloc] initWithFrame:CGRectZero];
     _map.layer.cornerRadius=22; _map.clipsToBounds=YES;
     _map.mapType=[Prefs integerForKey:@"view"]==2?MKMapTypeHybrid:MKMapTypeStandard;
+    if([Prefs integerForKey:@"view"]==3)_map.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     [self addSubview:_map];
     __weak Planner *w=self;
     _map.selectAirport=^(NSInteger i){[w chooseAirport:i];};
@@ -259,11 +272,24 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     _to=[Glass title:@"" symbol:nil action:^{[w pick:YES];}];
     _filter=[Glass title:@"" symbol:nil action:^{[w filter];}];
     _filter.caption.font=font(13,UIFontWeightMedium);
+    Glass *hours=[Glass title:@"1 小时圈" symbol:nil action:^{}];hours.tag=121;hours.showsMenuAsPrimaryAction=YES;
+    hours.caption.font=font(13,UIFontWeightMedium);
+    NSMutableArray *options=[NSMutableArray array];
+    for(NSNumber *num in @[@1,@2,@3,@4,@6,@8,@12,@16]){
+        NSString *title=[NSString stringWithFormat:@"%@ 小时圈",num];
+        UIAction *item=[UIAction actionWithTitle:title image:nil identifier:nil handler:^(UIAction *u){
+            Planner *me=w;if(!me)return;
+            me->_radius=radiusKm(num.integerValue*60);me->_inRange=me->_pickDest=YES;
+            me->_query.text=@"";
+            Glass *g=(Glass *)[me viewWithTag:121];g.caption.text=g.accessibilityLabel=title;[g setNeedsLayout];[me reload];
+        }];[options addObject:item];
+    }
+    hours.menu=[UIMenu menuWithChildren:options];[self addSubview:hours];
     for(Glass *g in @[_from,_to,_filter])[self addSubview:g];
     _info=[UILabel new];_info.font=font(12,UIFontWeightMedium);_info.textColor=ink(.77);
     _info.adjustsFontSizeToFitWidth=YES;[self addSubview:_info];
     _query=[UITextField new]; _query.delegate=self;
-    _query.attributedPlaceholder=[[NSAttributedString alloc] initWithString:@"  搜全球机场 · 城市 / 代码" attributes:@{NSForegroundColorAttributeName:ink(.64)}];
+    _query.attributedPlaceholder=[[NSAttributedString alloc] initWithString:@"城市或机场代码" attributes:@{NSForegroundColorAttributeName:ink(.64)}];
     _query.font=font(14,UIFontWeightRegular); _query.textColor=Foreground;
     _query.leftView=[[UIView alloc] initWithFrame:CGRectMake(0,0,9,10)];_query.leftViewMode=UITextFieldViewModeAlways;
     _query.clearButtonMode=UITextFieldViewModeWhileEditing;_query.backgroundColor=ink(.07);
@@ -274,7 +300,7 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     _list.backgroundColor=UIColor.clearColor;_list.dataSource=self;_list.delegate=self;
     _list.rowHeight=61;_list.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;
     [self addSubview:_list];
-    Glass *confirm=[Glass title:@"确认航线" symbol:@"checkmark" action:^{[w confirm];}];
+    Glass *confirm=[Glass title:@"选定航线" symbol:@"checkmark" action:^{[w confirm];}];
     confirm.accent=YES; [confirm refresh];confirm.tag=120;[self addSubview:confirm];
     [self setNeedsLayout];[self layoutIfNeeded];[self reload];return self;
 }
@@ -288,8 +314,9 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     CGFloat y=_mapHeight+8;
     _from.frame=CGRectMake(0,y,(width-8)/2,44);_to.frame=CGRectMake((width+8)/2,y,(width-8)/2,44);
     _info.frame=CGRectMake(2,y+46,width-4,28);
-    _filter.frame=CGRectMake(width-88,y+78,88,44);
-    _query.frame=CGRectMake(0,y+78,width-96,44);
+    _filter.frame=CGRectMake(width-73,y+78,73,44);
+    [self viewWithTag:121].frame=CGRectMake(width-159,y+78,81,44);
+    _query.frame=CGRectMake(0,y+78,width-164,44);
     _list.frame=CGRectMake(0,y+130,width,MAX(30,h-y-193));
     _list.contentInset=UIEdgeInsetsMake(0,0,typing?MAX(330,h*.56):0,0);
     [self viewWithTag:120].frame=CGRectMake(0,h-55,width,52);
@@ -375,8 +402,8 @@ NSString *cityContext(CLLocationCoordinate2D pt){
         NSString *key=[NSString stringWithFormat:@"%ld/%ld",(long)a,(long)b];
         if([routes containsObject:key])continue;
         [routes addObject:key];
-        CLLocationCoordinate2D points[]={position(a),position(b)};
-        [self addOverlay:[MKGeodesicPolyline polylineWithCoordinates:points count:2]];
+        AirPath *route=[[AirPath alloc] initFrom:a to:b samples:r[@"samples"]];
+        [self addOverlay:[route line:1]];
         for(NSNumber *n in @[@(a),@(b)]){
             if([pins containsObject:n])continue;
             [pins addObject:n];

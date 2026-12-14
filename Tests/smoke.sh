@@ -9,7 +9,6 @@ limit = 240 if sys.argv[1] in ("bootstatus", "install") else 100
 subprocess.run(["xcrun", "simctl", *sys.argv[1:]], check=True, timeout=limit)
 PY
 }
-bash build.sh iphonesimulator
 sim list devices available -j >build/phones.json
 udid=$(python3 - <<'PY'
 import json
@@ -21,7 +20,10 @@ phone = next((d for d in phones if d["name"]=="iPhone 17"), phones[0])
 print(phone["udid"])
 PY
 )
-sim bootstatus "$udid" -b
+sim bootstatus "$udid" -b &
+boot=$!
+bash build.sh iphonesimulator
+wait "$boot"
 sim install "$udid" build/Simulator/CloudFlight.app
 capture() {
   local name="$1"
@@ -50,15 +52,20 @@ if [[ -f "$container/Documents/shader-error.txt" ]]; then
 fi
 capture Day -demoDay
 capture Window -demoWindow -demoDay
-capture CheckIn -demoCheck -demoDay
-capture Seats -demoSeats
+capture Schedule -demoSchedule
+capture CheckIn -demoCheck -trip -demoDay
+capture Waiting -demoWait -trip
 capture Route -demoRoute
-capture Flying -demoFlight
-capture Map -demoMap
-capture Satellite -demoSatellite
-capture Ticket -demoPass
+# Probe the public parsers when the runner can reach the same dated public pages.
+curl -fsSL --max-time 12 'https://www.flightsfrom.com/PVG/departures?departureDate=2026-12-15' -o "$container/Documents/board.html" || true
+curl -fsSL --max-time 12 'https://www.flightroutes.com/PVG-JFK' -o "$container/Documents/history.html" || true
+capture Flying -demoFlight -trip
+cat "$container/Documents/source-check.txt"
+capture Map -demoMap -trip -demoDay
+capture NightMap -trip
+capture Satellite -demoSatellite -trip
+capture Ticket -demoPass -trip
 capture Collection -demoShelf
 capture Passport -demoPassport
 capture Glass -demoGlass
-capture Simple -demoSimple -demoDay
 sim shutdown "$udid"

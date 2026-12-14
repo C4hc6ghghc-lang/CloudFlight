@@ -12,7 +12,7 @@ case "$sdk" in
 esac
 rm -rf "$app"
 mkdir -p "$app"
-cp App/Info.plist Resources/{PrivacyInfo.xcprivacy,Outside.metal,Zones.txt,Airports.tsv} Resources/*.mp4 "$app"
+cp App/Info.plist Resources/{PrivacyInfo.xcprivacy,Outside.metal,Runways.tsv,Zones.txt,Airports.tsv} Resources/*.mp4 "$app"
 for scale in 2 3; do
   size=$((60*scale))
   dest="$app/Icon60@${scale}x.png"
@@ -23,7 +23,7 @@ for scale in 2 3; do
   fi
 done
 flags=(-target "$target" -O2 -fobjc-arc -Wall -Wno-deprecated-declarations)
-libs=(-framework Metal -framework MetalKit -framework MapKit -framework CoreLocation -framework CoreImage -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework SceneKit -framework AVFoundation -framework UserNotifications)
+libs=(-framework Metal -framework MetalKit -framework MapKit -framework CoreLocation -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework AVFoundation -framework UserNotifications)
 if [[ $(uname) == Darwin ]]; then
   xcodebuild -version
   platform=iPhoneOS
@@ -35,10 +35,13 @@ if [[ $(uname) == Darwin ]]; then
 else
   : "${SDK:?Provide an iPhoneOS 16.5 SDK path}"
   mkdir -p build/objects
+  objects=()
   for f in App/*.m; do
-    clang-19 "${flags[@]}" -isysroot "$SDK" -c "$f" -o "build/objects/$(basename "$f" .m).o"
+    object="build/objects/$(basename "$f" .m).o"
+    clang-19 "${flags[@]}" -isysroot "$SDK" -c "$f" -o "$object"
+    objects+=("$object")
   done
-  ld64.lld-19 -arch arm64 -platform_version ios 16.0 16.5 -syslibroot "$SDK" "${libs[@]}" -lSystem -lobjc -o "$app/CloudFlight" build/objects/*.o
+  ld64.lld-19 -arch arm64 -platform_version ios 16.0 16.5 -syslibroot "$SDK" "${libs[@]}" -lSystem -lobjc -o "$app/CloudFlight" "${objects[@]}"
 fi
 file "$app/CloudFlight"
 if [[ "$sdk" == iphoneos ]]; then

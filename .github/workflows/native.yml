@@ -25,6 +25,6 @@ jobs:
             mkdir -p "$app"
             cp App/Info.plist "$app"
             flags=(-target "$target" -fobjc-arc -Wno-deprecated-declarations)
-            libs=(-framework Metal -framework MetalKit -framework MapKit -framework CoreLocation -framework CoreImage -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework SceneKit -framework AVFoundation -framework UserNotifications)
+            libs=(-framework Metal -framework MetalKit -framework MapKit -framework CoreLocation -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework AVFoundation -framework UserNotifications)
             source Native/link.sh
           done

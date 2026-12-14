@@ -39,7 +39,7 @@ struct AirWidget: Widget {
                     Label(c.attributes.number, systemImage: "airplane")
                     Spacer()
                     Text(c.state.hold ? "航程暂停" : c.isStale ? "已抵达" : "专注飞行")
-                    Text("·  " + c.state.seat)
+                    if !c.state.seat.isEmpty { Text("·  " + c.state.seat) }
                 }.font(.caption.bold()).foregroundStyle(.secondary)
                 HStack {
                     Text(c.attributes.origin)
