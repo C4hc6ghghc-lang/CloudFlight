@@ -1,0 +1,30 @@
+name: Native integration check
+on:
+  push:
+    branches: [main]
+    paths: ['Native/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.event.repository.private == false && github.repository == 'C4hc6ghghc-lang/CloudFlight'
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | grep -Ev 'beta|RC' | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -version
+          for sdk in iphoneos iphonesimulator; do
+            target=arm64-apple-ios16.0
+            if [[ $sdk == iphonesimulator ]]; then target=arm64-apple-ios16.0-simulator; fi
+            app=build/$sdk/CloudFlight.app
+            mkdir -p "$app"
+            cp App/Info.plist "$app"
+            flags=(-target "$target" -fobjc-arc -Wno-deprecated-declarations)
+            libs=(-framework Metal -framework MetalKit -framework MapKit -framework CoreLocation -framework CoreImage -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -framework SceneKit -framework AVFoundation -framework UserNotifications)
+            source Native/link.sh
+          done
