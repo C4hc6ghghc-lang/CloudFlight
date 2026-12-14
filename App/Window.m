@@ -2,6 +2,23 @@
 #import "Glass.h"
 #import <simd/simd.h>
 
+double flightSun(CLLocationCoordinate2D point, double *east) {
+    // NOAA fractional year, equation of time, solar elevation and east component.
+    double timestamp=NSDate.date.timeIntervalSince1970;
+    double days=timestamp/86400,frac=days-floor(days);
+    double gamma=2*M_PI*(days-10957.5)/365.2422;
+    double dec=.006918-.399912*cos(gamma)+.070257*sin(gamma)-.006758*cos(2*gamma)+.000907*sin(2*gamma)-.002697*cos(3*gamma)+.00148*sin(3*gamma);
+    double eq=.000075+.001868*cos(gamma)-.032077*sin(gamma)-.014615*cos(2*gamma)-.040849*sin(2*gamma);
+    double hour=(frac-.5)*2*M_PI+point.longitude*M_PI/180+eq;
+    double lat=point.latitude*M_PI/180;
+    double sun=sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(hour);
+    NSInteger appearance=[Prefs integerForKey:@"appearance"];
+    if(appearance==1)sun=MAX(.42,sun);
+    if(appearance==2)sun=MIN(-.23,sun);
+    if(east)*east=-sin(hour)*cos(dec);
+    return sun;
+}
+
 @interface PortWindow () <MTKViewDelegate>
 @end
 @implementation PortWindow {
@@ -41,7 +58,7 @@
     self.preferredFramesPerSecond=12;
     self.contentScaleFactor=1.5;
 #else
-    self.preferredFramesPerSecond=30;
+    self.preferredFramesPerSecond=60;
 #endif
     self.delegate=self;
     return self;
@@ -85,25 +102,15 @@
 - (void)drawInMTKView:(MTKView *)view {
     MTLRenderPassDescriptor *pass=view.currentRenderPassDescriptor;
     if(!pass || !_pipe)return;
-    // NOAA fractional year, equation of time, solar elevation and east component.
-    double timestamp=NSDate.date.timeIntervalSince1970;
-    double days=timestamp/86400,frac=days-floor(days);
-    double gamma=2*M_PI*(days-10957.5)/365.2422;
-    double dec=.006918-.399912*cos(gamma)+.070257*sin(gamma)-.006758*cos(2*gamma)+.000907*sin(2*gamma)-.002697*cos(3*gamma)+.00148*sin(3*gamma);
-    double eq=.000075+.001868*cos(gamma)-.032077*sin(gamma)-.014615*cos(2*gamma)-.040849*sin(2*gamma);
-    double hour=(frac-.5)*2*M_PI+_point.longitude*M_PI/180+eq;
-    double lat=_point.latitude*M_PI/180;
-    double sun=sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(hour);
-    NSInteger appearance=[Prefs integerForKey:@"appearance"];
-    if(appearance==1)sun=MAX(.42,sun);
-    if(appearance==2)sun=MIN(-.23,sun);
+    double east;
+    double sun=flightSun(_point,&east);
     _cloud+=.014*(_target-_cloud);
     double frameTime=CACurrentMediaTime();
     _drift+=MIN(1,frameTime-_previousFrame)*(.035+_wind*.001);
     _previousFrame=frameTime;
     BOOL day=self.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight;
     float storm=(_rain>=1.5 && !UIAccessibilityIsReduceMotionEnabled() && [Prefs boolForKey:@"storms"])?1:0;
-    vector_float4 u[]={{(float)fmod(CACurrentMediaTime()-_start,86400),sun,-sin(hour)*cos(dec),view.drawableSize.width/MAX(1,view.drawableSize.height)},{_cloud,_drift,_rain,day?1:0},{storm,[Prefs boolForKey:@"leftSeat"]?-1:1,0,0}};
+    vector_float4 u[]={{(float)fmod(CACurrentMediaTime()-_start,86400),sun,east,view.drawableSize.width/MAX(1,view.drawableSize.height)},{_cloud,_drift,_rain,day?1:0},{storm,[Prefs boolForKey:@"leftSeat"]?-1:1,0,0}};
     id<MTLCommandBuffer> cmd=[_queue commandBuffer];
     id<MTLRenderCommandEncoder> enc=[cmd renderCommandEncoderWithDescriptor:pass];
     [enc setRenderPipelineState:_pipe];[enc setFragmentBytes:u length:sizeof(u) atIndex:0];

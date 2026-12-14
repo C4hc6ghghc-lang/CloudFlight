@@ -125,7 +125,8 @@ float3 atmosphere(float2 coord,float4 sun,float4 weather,float4 effects) {
         sky=metalLight*float3(.18,.34,.58)+.12*smoothstep(.018f,.02f,tip.x-.48*tip.y);
     }
     float r=length(tip);
-    sky+=float3(1,.03,.015)*(.0019/(.002+r)+(1.-smoothstep(.006f,.013f,r)));
+    float3 navLight=effects.y>0?float3(.025,1,.46):float3(1,.03,.015);
+    sky+=navLight*(.0019/(.002+r)+(1.-smoothstep(.006f,.013f,r)));
     sky+=float3(.62,.77,1.)*exp(-r*17.)*smoothstep(.93f,.99f,cos(t*4.6));
     if(weather.z>.05) {
         float2 rain=float2(q.x+.16*q.y,q.y)*float2(57,25)+float2(0,-t*4.);

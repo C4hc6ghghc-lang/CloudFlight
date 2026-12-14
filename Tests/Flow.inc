@@ -4,6 +4,13 @@
     NSCAssert(distanceKm(0,1)>1650 && distanceKm(0,1)<1900,@"PVG → HND distance");
     NSCAssert(fabs(radiusKm(60,1)-850)<.01,@"Range");
     NSCAssert([airportZone(@"HND") secondsFromGMT]-[airportZone(@"PVG") secondsFromGMT]==3600,@"Airport timezone");
+    NSCAssert([NSClassFromString(@"FlightServices") respondsToSelector:@selector(sync:)],@"Missing services");
+    NSInteger appearance=[Prefs integerForKey:@"appearance"];
+    [self setAppearance:1];
+    NSCAssert(flightSun(position(0),NULL)>.4,@"Daylight override");
+    [self setAppearance:2];
+    NSCAssert(flightSun(position(0),NULL)<-.2,@"Night override");
+    [self setAppearance:appearance];
     [self reset];
     NSUInteger initial=_history.count;
     [_presets[2] sendActionsForControlEvents:UIControlEventTouchUpInside];

@@ -4,3 +4,4 @@
 @property(nonatomic,copy) void (^weatherReport)(NSString *);
 - (void)observe:(CLLocationCoordinate2D)coordinate;
 @end
+double flightSun(CLLocationCoordinate2D point, double *east);

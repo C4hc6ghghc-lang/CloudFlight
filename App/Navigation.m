@@ -95,6 +95,14 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     return [NSString stringWithFormat:@"%@  ·  距 %@ %.0f km\n%@",airport(found,YES),code,best,guide[code]?:[NSString stringWithFormat:@"%@  ·  %@",country,ports()[found][2]]];
 }
 
+@interface AlternateAirport : MKPointAnnotation
+@property(nonatomic) NSInteger index;
+@end
+@implementation AlternateAirport
+@end
+@interface FlightMap ()
+@property(nonatomic,copy) void (^selectAirport)(NSInteger);
+@end
 @implementation FlightMap {
     MKPointAnnotation *_plane;
     MKGeodesicPolyline *_travelled;
@@ -119,13 +127,39 @@ NSString *cityContext(CLLocationCoordinate2D pt){
         center.latitude=fmax(-80,fmin(80,center.latitude));
         [self setRegion:MKCoordinateRegionMakeWithDistance(center,range,range) animated:NO];
     }
-    [self addOverlay:[MKGeodesicPolyline polylineWithCoordinates:p count:2]];
-    for(int i=0;i<2;i++){
+    BOOL within=radius==0||distanceKm(a,b)<=radius;
+    if(within)[self addOverlay:[MKGeodesicPolyline polylineWithCoordinates:p count:2]];
+    for(int i=0;i<(within?2:1);i++){
         MKPointAnnotation *pin=[MKPointAnnotation new];
         pin.coordinate=p[i];pin.title=airport(i?b:a,NO);[self addAnnotation:pin];
     }
     _plane=[MKPointAnnotation new];_plane.coordinate=p[0];_plane.title=@"航班";
     if(radius==0)[self addAnnotation:_plane];
+}
+- (void)markAlternates:(NSArray<NSNumber *> *)indices radius:(double)radius{
+    // Keep the major fields in each part of the ring. Search still includes every field.
+    NSMutableArray<AlternateAirport *> *points=[NSMutableArray array];
+    for(NSNumber *n in indices){
+        NSInteger i=n.integerValue;
+        if(i==_b || distanceKm(_a,i)<radius*.12 || distanceKm(_b,i)<radius*.11)continue;
+        BOOL crowded=NO;
+        for(AlternateAirport *pin in points){
+            if(distanceKm(pin.index,i)<radius*.2){crowded=YES;break;}
+        }
+        if(crowded)continue;
+        AlternateAirport *pin=[AlternateAirport new];
+        pin.coordinate=position(i);pin.index=i;pin.title=airport(i,NO);
+        [points addObject:pin];
+        if(points.count>=32)break;
+    }
+    [self addAnnotations:points];
+}
+- (void)mapView:(MKMapView *)map didSelectAnnotationView:(MKAnnotationView *)view{
+    if([view.annotation isKindOfClass:AlternateAirport.class]){
+        NSInteger i=((AlternateAirport *)view.annotation).index;
+        __weak FlightMap *weak=self;
+        dispatch_async(dispatch_get_main_queue(),^{if(weak.selectAirport)weak.selectAirport(i);});
+    }
 }
 - (void)setTrackAircraft:(BOOL)enabled{
     if(_trackAircraft==enabled)return;
@@ -166,7 +200,17 @@ NSString *cityContext(CLLocationCoordinate2D pt){
 }
 - (MKAnnotationView *)mapView:(MKMapView *)m viewForAnnotation:(id<MKAnnotation>)pin{
     MKAnnotationView *v=[[MKAnnotationView alloc] initWithAnnotation:pin reuseIdentifier:nil];
-    if(pin==_plane){
+    if([pin isKindOfClass:AlternateAirport.class]){
+        v.frame=CGRectMake(0,0,20,20);
+        UIView *point=[[UIView alloc] initWithFrame:CGRectMake(6,6,8,8)];
+        point.backgroundColor=rgb(0x7ADAF6,1);
+        point.layer.cornerRadius=4;point.layer.borderColor=rgb(0x113045,1).CGColor;
+        point.layer.borderWidth=1;point.userInteractionEnabled=NO;
+        v.accessibilityLabel=airport(((AlternateAirport *)pin).index,YES);
+        v.accessibilityTraits=UIAccessibilityTraitButton;
+        [v addSubview:point];v.displayPriority=MKFeatureDisplayPriorityDefaultLow;
+        v.collisionMode=MKAnnotationViewCollisionModeCircle;
+    }else if(pin==_plane){
         v.frame=CGRectMake(0,0,32,32);v.layer.cornerRadius=16;v.backgroundColor=rgb(0x07131E,.95);
         v.layer.borderColor=White.CGColor;v.layer.borderWidth=1;
         UIImageView *glyph=[[UIImageView alloc] initWithFrame:CGRectMake(5,5,22,22)];
@@ -210,6 +254,7 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     _map.mapType=[Prefs integerForKey:@"view"]==2?MKMapTypeHybrid:MKMapTypeStandard;
     [self addSubview:_map];
     __weak Planner *w=self;
+    _map.selectAirport=^(NSInteger i){[w chooseAirport:i];};
     _from=[Glass title:@"" symbol:nil action:^{[w pick:NO];}];
     _to=[Glass title:@"" symbol:nil action:^{[w pick:YES];}];
     _filter=[Glass title:@"" symbol:nil action:^{[w filter];}];
@@ -255,14 +300,16 @@ NSString *cityContext(CLLocationCoordinate2D pt){
 }
 - (void)filter{
     if(!_pickDest){[self pick:YES];return;}
-    _inRange=!_inRange;[self changed];
+    _inRange=!_inRange;_query.text=@"";[self reload];
 }
 - (void)reload{
-    [_map showFrom:_origin to:_dest radius:_radius];
+    BOOL circle=_pickDest&&_inRange;
+    [_map showFrom:_origin to:_dest radius:circle?_radius:0];
     _from.caption.text=_from.accessibilityLabel=[@"出发  " stringByAppendingString:airport(_origin,NO)];
     _to.caption.text=_to.accessibilityLabel=[@"到达  " stringByAppendingString:airport(_dest,NO)];
     _from.chosen=!_pickDest;_to.chosen=_pickDest;[_from refresh];[_to refresh];
     [self changed];
+    if(circle)[_map markAlternates:_matches radius:_radius];
 }
 - (void)changed{
     NSString *q=[_query.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString;
@@ -307,11 +354,12 @@ NSString *cityContext(CLLocationCoordinate2D pt){
     return c;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)ip{
-    NSInteger i=_matches[ip.row].integerValue;
+    [self chooseAirport:_matches[ip.row].integerValue];
+}
+- (void)chooseAirport:(NSInteger)i{
     [_query resignFirstResponder];
     if(_pickDest){_dest=i;_inRange=distanceKm(_origin,i)<=_radius;}else{_origin=i;_pickDest=YES;_inRange=YES;}
     _query.text=@"";[self reload];
-    if(!_inRange)[_map showFrom:_origin to:_dest radius:0];
 }
 @end
 

@@ -1,6 +1,7 @@
 #import "Pass.h"
 #import "Navigation.h"
 #import "Glass.h"
+#import "Window.h"
 #import <AVFoundation/AVFoundation.h>
 #import <CoreImage/CoreImage.h>
 
@@ -29,7 +30,7 @@ static NSString *localString(NSDate *d,NSString *code,NSString *format){
 }
 static UIImage *barcode(NSDictionary *r, BOOL pdf){
     // Local souvenir identifier only, with no airline or check-in credentials.
-    NSString *payload=[NSString stringWithFormat:@"CLOUD/%@/%@/%@/%@/%lld",flightID(r),r[@"a"]?:@"",r[@"b"]?:@"",r[@"seat"]?:@"",(long long)[r[@"start"] timeIntervalSince1970]];
+    NSString *payload=[NSString stringWithFormat:@"CLOUD/%@/%@/%@/%@",flightID(r),r[@"a"]?:@"",r[@"b"]?:@"",r[@"seat"]?:@""];
     CIFilter *f=[CIFilter filterWithName:pdf?@"CIPDF417BarcodeGenerator":@"CICode128BarcodeGenerator"];
     [f setValue:[payload dataUsingEncoding:NSUTF8StringEncoding] forKey:@"inputMessage"];
     if(pdf){
@@ -98,6 +99,8 @@ static TicketStock *stock(CGRect f,BOOL stub){
 static UILabel *tagline(UIView *p,NSString *s,CGRect frame){
     UILabel *label=type(p,s,frame,10,NO);label.textColor=rgb(0x455D68,1);return label;
 }
+@interface BoardingPass () <UIGestureRecognizerDelegate>
+@end
 @implementation BoardingPass {
     TicketStock *_stub;
     CAGradientLayer *_crease;
@@ -140,12 +143,14 @@ static UILabel *tagline(UIView *p,NSString *s,CGRect frame){
     UIImageView *jet=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"airplane"]];
     jet.frame=CGRectMake(w/2-13,132,26,23);jet.tintColor=rgb(0x132D3C,1);[p addSubview:jet];
     type(p,[NSString stringWithFormat:@"%.0f KM",[r[@"km"] doubleValue]],CGRectMake(w*.405,165,w*.19,20),10,YES).textAlignment=NSTextAlignmentCenter;
+    tagline(p,@"DEP    ARR",CGRectMake(w*.39,185,w*.22,21)).textAlignment=NSTextAlignmentCenter;
     NSArray *keys=@[@"航班 FLIGHT",@"登机口 GATE",@"座位 SEAT",@"组别 ZONE"];
     NSArray *values=@[flight,gate,seat,[NSString stringWithFormat:@"%ld",(long)MAX(1,MIN(5,seat.integerValue/5))]];
     for(int i=0;i<4;i++){
-        CGFloat col=(w-2*x)/4,xx=x+col*i;
+        const CGFloat fields[]={0,.304,.555,.804,1};
+        CGFloat xx=x+(w-2*x)*fields[i],col=(w-2*x)*(fields[i+1]-fields[i]);
         tagline(p,keys[i],CGRectMake(xx,226,col-3,17));
-        type(p,values[i],CGRectMake(xx,244,col-6,31),i?21:17,YES);
+        type(p,values[i],CGRectMake(xx,244,col-7,31),i?21:18,YES);
     }
     UIImageView *code=[[UIImageView alloc] initWithImage:barcode(r,YES)];
     code.layer.magnificationFilter=kCAFilterNearest;code.layer.minificationFilter=kCAFilterNearest;
@@ -156,7 +161,7 @@ static UILabel *tagline(UIView *p,NSString *s,CGRect frame){
     tagline(p,@"LOCAL TIME",CGRectMake(edge,345,w-edge-x,15));
     if(!archived){
         _stub=stock(CGRectMake(0,379,w,98),YES);[self addSubview:_stub];
-        type(_stub,[NSString stringWithFormat:@"%@  /  %@",flight,day],CGRectMake(x,9,w*.64,21),12,YES);
+        type(_stub,[NSString stringWithFormat:@"%@  /  %@  /  %@",flight,day,gate],CGRectMake(x,9,w-115,21),12,YES);
         type(_stub,[NSString stringWithFormat:@"%@  →  %@",a,b],CGRectMake(x,32,w*.62,28),20,YES);
         type(_stub,name,CGRectMake(x,63,w*.6,20),12,NO);
         tagline(_stub,@"SEAT",CGRectMake(w-94,12,73,18)).textAlignment=NSTextAlignmentRight;
@@ -165,12 +170,18 @@ static UILabel *tagline(UIView *p,NSString *s,CGRect frame){
         _crease.colors=@[(id)rgb(0x000000,.34).CGColor,(id)rgb(0xFFFFFF,.28).CGColor,(id)UIColor.clearColor.CGColor];
         _crease.locations=@[@0,@.16,@.5];_crease.opacity=0;[_stub.layer addSublayer:_crease];
         if(action){
-            [_stub addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(tear:)]];
+            UIPanGestureRecognizer *drag=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(tear:)];
+            drag.delegate=self;[_stub addGestureRecognizer:drag];
             _stub.isAccessibilityElement=YES;_stub.accessibilityLabel=@"下拉撕票并收藏";
             _stub.accessibilityCustomActions=@[[[UIAccessibilityCustomAction alloc] initWithName:@"撕票" actionHandler:^BOOL(UIAccessibilityCustomAction *a){action();return YES;}]];
         }
     }
     return self;
+}
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
+    if(![gesture isKindOfClass:UIPanGestureRecognizer.class])return YES;
+    CGPoint v=[(UIPanGestureRecognizer *)gesture velocityInView:self];
+    return v.y>fabs(v.x)*.4;
 }
 - (void)tear:(UIPanGestureRecognizer *)pan{
     CGFloat d=MAX(0,[pan translationInView:self].y);
@@ -199,6 +210,8 @@ static UILabel *tagline(UIView *p,NSString *s,CGRect frame){
     }
 }
 @end
+@interface BoardingStub () <UIGestureRecognizerDelegate>
+@end
 @implementation BoardingStub {
     void (^_action)(void);
 }
@@ -206,13 +219,34 @@ static UILabel *tagline(UIView *p,NSString *s,CGRect frame){
     if(!(self=[super initWithFrame:CGRectMake(0,0,w,104)]))return nil;
     _action=[action copy];
     UIView *p=paper(self.bounds);p.userInteractionEnabled=NO;[self addSubview:p];
-    type(p,[NSString stringWithFormat:@"%@   /   %@",flightID(r),[r[@"torn"] boolValue]?@"ARCHIVED":@"CLOUDFLIGHT"],CGRectMake(17,8,w-32,22),12,YES);
-    type(p,r[@"route"],CGRectMake(17,31,w-72,33),20,YES);
-    type(p,stamp(r[@"date"]),CGRectMake(17,67,w-44,24),13,NO);
-    type(p,@"↗",CGRectMake(w-44,26,33,45),25,YES);
-    self.isAccessibilityElement=YES;self.accessibilityLabel=r[@"route"];self.accessibilityTraits=UIAccessibilityTraitButton;
-    [self addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pull:)]];
+    CGFloat edge=w*.73;
+    UIView *stripe=[[UIView alloc] initWithFrame:CGRectMake(0,0,6,104)];
+    stripe.backgroundColor=rgb(0x112B40,1);[p addSubview:stripe];
+    NSString *day=localString(r[@"start"]?:r[@"date"],r[@"a"],@"dd MMM yy");
+    NSString *sub=[NSString stringWithFormat:@"%@   /   %@",flightID(r),day];
+    type(p,sub,CGRectMake(17,9,edge-28,18),12,YES).textColor=rgb(0x445867,1);
+    NSString *route=r[@"a"]&&r[@"b"]?[NSString stringWithFormat:@"%@ → %@",r[@"a"],r[@"b"]]:r[@"route"];
+    type(p,route,CGRectMake(16,31,edge-25,35),26,YES);
+    type(p,r[@"route"]?:stamp(r[@"date"]),CGRectMake(17,71,edge-29,20),13,NO);
+    for(int k=0;k<16;k++){
+        UIView *perforation=[[UIView alloc] initWithFrame:CGRectMake(edge,5+k*6,1,3)];
+        perforation.backgroundColor=rgb(0x738591,.5);[p addSubview:perforation];
+    }
+    CGFloat width=w-edge-8;
+    tagline(p,@"SEAT",CGRectMake(edge+4,14,width,15)).textAlignment=NSTextAlignmentCenter;
+    type(p,r[@"seat"]?:@"—",CGRectMake(edge+4,32,width,32),23,YES).textAlignment=NSTextAlignmentCenter;
+    tagline(p,[r[@"torn"] boolValue]?@"已收藏":@"查看  ›",CGRectMake(edge+4,71,width,20)).textAlignment=NSTextAlignmentCenter;
+    self.isAccessibilityElement=YES;
+    self.accessibilityLabel=[NSString stringWithFormat:@"%@  %@  %@",r[@"route"],sub,r[@"seat"]?:@""];
+    self.accessibilityTraits=UIAccessibilityTraitButton;
+    UIPanGestureRecognizer *drag=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pull:)];
+    drag.delegate=self;[self addGestureRecognizer:drag];
     [self addTarget:self action:@selector(show) forControlEvents:UIControlEventTouchUpInside];return self;
+}
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
+    if(![gesture isKindOfClass:UIPanGestureRecognizer.class])return YES;
+    CGPoint v=[(UIPanGestureRecognizer *)gesture velocityInView:self];
+    return v.x>fabs(v.y);
 }
 - (void)show{_action();}
 - (void)pull:(UIPanGestureRecognizer *)g{
@@ -232,7 +266,8 @@ static UILabel *tagline(UIView *p,NSString *s,CGRect frame){
 + (void)playIn:(UIView *)parent landing:(BOOL)landing completion:(void (^)(void))action {
     if(![Prefs boolForKey:@"cinema"] || UIAccessibilityIsReduceMotionEnabled()){action();return;}
     Cinematic *clip=[[self alloc] initWithFrame:parent.bounds];
-    clip->_day=parent.traitCollection.userInterfaceStyle==UIUserInterfaceStyleLight;
+    NSInteger index=[Prefs integerForKey:landing?@"to":@"from"];
+    clip->_day=flightSun(position(index),NULL)>-.03;
     clip.overrideUserInterfaceStyle=UIUserInterfaceStyleDark;
     clip->_landing=landing;clip->_end=[action copy];clip.backgroundColor=UIColor.blackColor;
     [parent addSubview:clip];

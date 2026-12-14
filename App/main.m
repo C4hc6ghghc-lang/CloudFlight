@@ -152,6 +152,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     [Prefs setBool:NO forKey:@"simple"];
     [Prefs setBool:NO forKey:@"voice"];[Prefs setBool:NO forKey:@"effects"];
     [Prefs setBool:NO forKey:@"island"];
+    [Prefs setObject:@"YUN / HANG" forKey:@"passenger"];
 #endif
     self.overrideUserInterfaceStyle=(UIUserInterfaceStyle)[Prefs integerForKey:@"appearance"];
     _clock=(Clock){Boarding,(int)[Prefs integerForKey:@"minutes"]*60,0,0};
@@ -274,7 +275,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
 #if TARGET_OS_SIMULATOR
     if ([args containsObject:@"-demoCheck"]) [self open:CheckIn];
     if ([args containsObject:@"-demoSeats"]) [self open:SeatSelection];
-    if ([args containsObject:@"-demoSimple"]) { [Prefs setBool:YES forKey:@"simple"];[self update]; }
+    if ([args containsObject:@"-demoSimple"]) { [self reset];[Prefs setBool:YES forKey:@"simple"];[self chooseMode:0]; }
     if ([args containsObject:@"-demoPassport"]) [self open:JourneyBook];
     if ([args containsObject:@"-demoFlight"]) {
         [self exerciseFlight];
@@ -522,8 +523,10 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
         [g refresh];
     }
     _eta.hidden=ready||_wide;_eta.font=font(15,UIFontWeightMedium);
-    NSString *time=[NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:_clock.deadline] dateStyle:NSDateFormatterNoStyle timeStyle:NSDateFormatterShortStyle];
-    _eta.text=done ? @"航程已完成，记录已保存" : flying ? [NSString stringWithFormat:@"预计 %@ 抵达%@",time,_to.text] : @"计时与环境音已暂停";
+    NSDateFormatter *local=[NSDateFormatter new];local.dateFormat=@"HH:mm";
+    local.timeZone=airportZone(airport(to,NO));
+    NSString *time=[local stringFromDate:[NSDate dateWithTimeIntervalSince1970:_clock.deadline]];
+    _eta.text=done ? @"航程已完成，记录已保存" : flying ? [NSString stringWithFormat:@"预计当地时间 %@ 抵达%@",time,_to.text] : @"计时与环境音已暂停";
     if(flying&&[Prefs boolForKey:@"lockActive"])_eta.text=[@"应用锁开启   ·   " stringByAppendingString:_eta.text];
     _music.chosen=([Prefs integerForKey:@"sound"]>0); [_music refresh];
     [_jet cruise:flying animated:_active&&[Prefs boolForKey:@"animate"]&&_clock.phase!=Holding];
@@ -657,7 +660,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
     dismiss.frame=CGRectMake(x+_width-46,top,46,46);
     [_overlay addSubview:dismiss];
     _sheet=[[UIScrollView alloc] initWithFrame:CGRectMake(x,top+66,_width,b.size.height-top-66)];
-    _sheet.showsVerticalScrollIndicator=NO;
+    _sheet.showsVerticalScrollIndicator=YES;
     _sheet.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;
     _sheet.keyboardDismissMode=UIScrollViewKeyboardDismissModeOnDrag;
     [_overlay addSubview:_sheet];
@@ -693,11 +696,20 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
             _y+=59;
             [self hint:@"自动模式下界面跟随系统，舷窗按航段当地的太阳位置变化。"];
             [self option:@"简洁模式 · 一键起飞" key:@"simple"];
-            [self option:@"实时活动与灵动岛" key:@"island"];
-            if([Prefs stringForKey:@"liveError"])[self hint:[Prefs stringForKey:@"liveError"]];
-            [self button:@"选择专注时暂停的 App" icon:@"lock.shield" on:NO tap:^{[w lockSetup];}];
-            if([Prefs boolForKey:@"lockOn"])[self option:@"应用锁" key:@"lockOn"];
-            [self hint:[Prefs stringForKey:@"lockInfo"]?:@"应用锁依赖家庭控制签名与系统授权。仅锁定你选择的 App，暂停或结束时解除。"];
+            NSString *plugins=NSBundle.mainBundle.builtInPlugInsPath;
+            NSFileManager *files=NSFileManager.defaultManager;
+            BOOL island=plugins&&[files fileExistsAtPath:[plugins stringByAppendingPathComponent:@"CloudIsland.appex"]];
+            if(island && [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){16,2,0}]){
+                [self option:@"实时活动与灵动岛" key:@"island"];
+                if([Prefs stringForKey:@"liveError"])[self hint:[Prefs stringForKey:@"liveError"]];
+            }
+            if(plugins && [files fileExistsAtPath:[plugins stringByAppendingPathComponent:@"CloudShield.appex"]]){
+                [self button:@"选择专注时暂停的 App" icon:@"lock.shield" on:NO tap:^{[w lockSetup];}];
+                if([Prefs boolForKey:@"lockOn"])[self option:@"应用锁" key:@"lockOn"];
+                [self hint:[Prefs stringForKey:@"lockInfo"]?:@"应用锁依赖家庭控制签名与系统授权。仅锁定你选择的 App，暂停或结束时解除。"];
+            }else{
+                [self hint:@"当前安装包未保留应用锁扩展，可通过系统控制中心开启专注模式。"];
+            }
             [self option:@"远处雷雨光效" key:@"storms"];
             [self option:@"原生清透玻璃" key:@"nativeClear"];
             if ([NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){26,0,0}])
@@ -713,7 +725,7 @@ typedef NS_ENUM(NSInteger, Page) {None, Settings, Sounds, Minutes, Route, Tasks,
             [self hint:@"默认按 850 km/h 估算直线范围，扩展模式为 2,100 km/h。航程圈不代表实际班次或票务信息。"];
             [self option:@"飞行时保持亮屏" key:@"awake"];
             [self option:@"到达提醒" key:@"notify"];
-            [self hint:@"如需屏蔽干扰，请在控制中心开启「专注模式」。系统的「减弱动态效果」和「降低透明度」优先于应用设置。"];
+            [self hint:@"系统的「减弱动态效果」和「降低透明度」优先于应用设置。"];
             break;
         }
         case Sounds: {

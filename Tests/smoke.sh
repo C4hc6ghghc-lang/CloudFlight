@@ -35,6 +35,11 @@ capture() {
     sleep 9
   done
   python3 Tests/frame.py "build/$name.png"
+  if [[ "$name" == Window ]]; then
+    sleep 4
+    sim io "$udid" screenshot build/WindowLater.png
+    xcrun swift Tests/Motion.swift build/Window.png build/WindowLater.png
+  fi
   sim terminate "$udid" "$id"
 }
 capture Boarding
