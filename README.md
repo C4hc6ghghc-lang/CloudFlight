@@ -1,50 +1,69 @@
-# 云航专注 · CloudFlight 2.0
+# 云航专注 · CloudFlight 3.0
 
-在 iPhone 上选一条航线，把一段专注时间变成一次飞行。
+把一段专注时间变成一趟飞行。选一条航线，看着舷窗外的天色变化，抵达后收下自己的登机牌。
 
-[下载 2.0 未签名 IPA](https://github.com/C4hc6ghghc-lang/CloudFlight/releases/download/v2.0.0/CloudFlight-unsigned.ipa) · [版本与校验值](https://github.com/C4hc6ghghc-lang/CloudFlight/releases/latest) · [GitHub 构建](https://github.com/C4hc6ghghc-lang/CloudFlight/actions/workflows/ios.yml)
-
-## 第一次起飞
-
-1. 选择专注时长，点航线卡。先点「出发」选出发机场，再选目的地。可以搜机场代码、英文机场名或城市名。部分常用城市支持中文搜索。
-2. 「圈内」按直线距离筛选，默认每小时 850 公里，60 分钟就是 850 公里。点「圈内」切换到全球列表，也可以直接搜索圈外机场。想飞得更远，可在偏好中开启每小时 2,100 公里的扩展模式。机场数据包含小型机场和水上起降点，航程不代表实际班次、飞行许可或真实飞行时间。
-3. 选「观景」「地图」「卫星」或「追踪」。点右上角的双箭头放大画面。地图支持拖动、缩放与查看航迹。追踪视角可左右拖动 3D 客机，轻点复位。
-4. 点倒计时旁的任务名填写目标。默认 1×。选择 2× 到 5× 会加快倒计时和航迹，飞行纪念按实际专注时间统计，暂停不计时。
-5. 完成飞行后，下拉登机牌虚线下方的票根，将它收入「飞行纪念」。在首页顶部点票券图标，打开「飞行纪念」，右拉或点票根即可查看完整登机牌。未撕的票保留在全部记录里。票面时间按手机当前时区显示。航班编号、登机口与座位为虚拟纪念信息，实际专注时长和完整起降日期列在票下。条码编码本地纪念编号与抵达时间，不能用于乘机。
-6. 右上方的波形按钮提供客舱低鸣、雨声和白噪音。支持锁屏播放、暂停继续及到达提醒。提前结束需要确认，不计入记录。
-
-## 画面与天气
-
-- iOS 26 使用 UIKit 原生按钮，默认为 `UIButtonConfiguration.clearGlassButtonConfiguration`。关闭「原生清透玻璃」即可改用系统常规玻璃。两种样式都没有额外着色、模糊、描边、渐变或阴影。系统辅助功能设置优先。旧系统使用简洁的无色半透明按钮。
-- 观景画面由 Metal 实时计算云层、机翼、舷窗和光照。太阳高度由虚拟航段经纬度和当前 UTC 时间近似计算。默认开启在线天气，使用 [Open-Meteo](https://open-meteo.com/) 的云量、地面风速及降水模型数据驱动画面，常规间隔 5 分钟，跨越较大区域时最短 1 分钟。断网时保留动态天空并标示离线。画面是艺术化模拟，不是实时摄影或航空气象数据。
-- 在线天气仅发送取到小数点后一位的虚拟航段坐标，不请求手机定位。可在偏好关闭。地图和卫星图由 Apple MapKit 提供，地图底图、卫星影像及天气需要网络，部分地区可能受服务可用性限制。机场搜索和专注计时可离线使用。
-- 两段起降短片由自制 3D 渲染器逐帧生成。每段 4 秒，竖屏 2160 × 3840，120 fps。实际播放帧率取决于设备、解码能力、低电量模式与系统刷新率。可在偏好中启用 1080p 60 fps 兼容版或关闭短片。开启「减弱动态效果」会跳过起降短片。
+[下载完整版 IPA](https://github.com/C4hc6ghghc-lang/CloudFlight/releases/download/v3.0.0/CloudFlight-unsigned.ipa) · [下载兼容版 IPA](https://github.com/C4hc6ghghc-lang/CloudFlight/releases/download/v3.0.0/CloudFlight-Lite.ipa) · [版本与校验值](https://github.com/C4hc6ghghc-lang/CloudFlight/releases/tag/v3.0.0)
 
 ## 安装和更新
 
-支持 iOS 16 及以上 iPhone。下载 Release 中的 `CloudFlight-unsigned.ipa`，用自己的 Apple ID 签名后安装。可以参考 [AltStore Classic 官方安装指南](https://faq.altstore.io/altstore-classic/installation-guide)，在 iPhone 的「文件」保存 IPA，然后通过 AltStore Classic 的 My Apps 添加。免费开发签名通常每 7 天需要刷新。不要将证书、Apple ID 密码或描述文件提交到仓库。
+两份都是未签名的 iPhone 安装包，支持 iOS 16 及以上。下载后请用自己的 Apple ID 或有效证书签名安装。可参考 [AltStore Classic 官方安装指南](https://faq.altstore.io/altstore-classic/installation-guide)。个人免费签名通常每 7 天需要刷新。
 
-沿用 1.0 的包标识与本地存储。更新请使用原签名身份和包标识覆盖安装，避免先卸载导致历史记录丢失。旧记录只有原版保存的时间、时长、任务和航线，缺失字段显示横线。应用不含系统级应用锁，可配合系统专注模式减少打扰。
+- **完整版**带有实时活动和应用锁扩展。签名时要保留并分别签署两个扩展。锁屏实时活动需要 iOS 16.2 或以上，灵动岛还需要机型支持。系统可能限制更新和结束时间。
+- **兼容版**去掉这两个扩展。使用个人签名或遇到扩展签名失败时，推荐先装这一版。专注、登机牌、选座、地图、音效、日夜短片与飞行护照都保留。
+- **从旧版升级**请沿用原来的签名身份和包标识，优先覆盖安装。记录保存在本机，卸载会丢失数据。旧版未保存的票面字段可能显示占位值。
+- **应用锁**默认关闭。需要 Apple 为主应用和 CloudShield 扩展签发带 Family Controls 权限的描述文件，签名时配置 [对应权限](Native/Family.entitlements)。在设置中授权并逐个选择 App。仅在计时期间请求屏蔽，暂停或结束时解除。系统定时授权失败时不启动屏蔽。个人普通侧载无法保证启用此功能。
 
-## 来源与复现
+## 第一次起飞
 
-- 机场坐标及资料来自 [OurAirports 公共领域数据](https://ourairports.com/data/)。本次收录 49,373 条，覆盖 239 个国家和地区。部分中文城市名由项目补充。数据可能不完整或过时。下载 airports.csv 后可用 `python3 Tools/airports.py airports.csv` 生成 TSV。
-- [Open-Meteo](https://open-meteo.com/) 天气数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。免费端点适用于非商业用途。
-- 用 Xcode 26 的 Mac 在工程目录运行 `bash build.sh`，产物为 `build/CloudFlight-unsigned.ipa`。模拟器测试使用 `bash Tests/smoke.sh`，建议采用干净的 iOS 26 模拟器。起降短片已打包在 Resources，重新渲染可运行 `bash Tools/render.sh`，需要 C++17 编译器和 FFmpeg。
-- 任务和纪念记录保存在本机，无需注册账号。工作流限定在此公开仓库使用 GitHub 标准运行器，改为私有会跳过。
+1. **设置时长**。首页点 15、25、45、60 分钟或「自定」。点倒计时旁的任务名填写目标。只想快速开始，可在「玻璃与偏好」里开启简洁模式，一键起飞。
+2. **选择航线**。点航线卡，选出发地和目的地。可以搜机场代码、英文机场名或城市名，部分城市支持中文。默认的 1 小时圈半径为 850 公里，按直线距离筛选。点地图上的小圆点可直接选择部分圈内机场，完整结果见下方列表。点「圈内」可改看全球列表，设置中还可选择每小时 2,100 公里的扩展范围。地图不提供真实航班或票务信息。
+3. **办理登机**。可输入乘机名，选 11 至 16 排的座位，左右两侧对应不同机翼视角。票面按两座机场各自的时区显示时间和日期。点「确认登机」开始计时。乘机名可以留空。航班号、登机口、座位和组别是虚拟信息，条码只编码本地纪念信息，不能用于乘机。
+4. **享受航程**。切换观景、地图、卫星或 3D 追踪。双箭头可放大画面。地图可以拖动、缩放，定位箭头可切换跟随模式。沿途简报根据虚拟位置显示附近机场和城市。默认 1×，可改到 5×，按实际专注时间统计，暂停不计时。点波形按钮可以调整中文机长广播、提示音、引擎声和背景音。
+5. **收藏登机牌**。抵达后沿虚线下拉票根。点首页顶部的票券图标，进入「飞行纪念」，轻点或向右拉出票根。起降详情以手机时间精确到秒。没撕的票也会保留在全部记录里。「飞行护照」汇总里程、机场和国家或地区，显示足迹地图与机场印章。
+
+## 日夜与观景
+
+首页的外观按钮在自动、日间和夜间之间切换，也可以在偏好中直接选。自动模式下，界面跟随 iOS 外观，舷窗按虚拟航段和当前时间计算太阳高度，起降短片跟随机场天色。日间和夜间可手动固定。
+
+iOS 26 默认使用 UIKit 的 `UIButtonConfiguration.clearGlassButtonConfiguration`，关闭「原生清透玻璃」可改用系统常规玻璃。两种样式的材质、高光和按压交互由系统绘制，按钮上没有额外的着色、模糊或描边。系统决定透明度，应用没有连续透明度滑杆。较早的 iOS 使用无色半透明按钮。
+
+舷窗通过 Metal 动态渲染云层、机翼、雨水和光照。在线天气使用 [Open-Meteo](https://open-meteo.com/) 的云量、地面风速和降水模型，通常每 5 分钟更新，跨越大范围时最短间隔 1 分钟。断网时仍可看动态天空。远处雷雨光效默认关闭。画面为模拟景观，不提供航拍直播或航空气象服务。
+
+四段原创 3D 起降短片每段 4 秒，竖屏 2160 × 3840，120 fps。实际播放帧率取决于机型、解码、刷新率及电量设置。可改用 1080p 60 fps 或关闭短片。「减弱动态效果」会跳过短片。
+
+[日间起飞](Resources/DayTakeoff.mp4) · [日间降落](Resources/DayLanding.mp4) · [夜间起飞](Resources/Takeoff.mp4) · [夜间降落](Resources/Landing.mp4)
+
+## 隐私和数据来源
+
+- 任务、乘机名和纪念记录保存在本机，无需注册账号。应用不请求手机定位。可在偏好关闭在线天气。开启时仅用四舍五入到小数点后一位的虚拟航段坐标请求天气。地图与卫星底图由 Apple MapKit 提供，在线服务受网络及地区限制。机场搜索和专注计时可离线使用。
+- [OurAirports 公共领域数据](https://ourairports.com/data/) 收录 49,373 个起降点，覆盖 239 个国家和地区，含小型机场和水上起降点。部分中文城市名由项目补充。如本地机场标识与其他机场的 IATA 或 ICAO 代码重复，本地标识会加上地区前缀。数据可能不完整或过时。下载 airports.csv 后可用 `python3 Tools/airports.py airports.csv` 生成 TSV。
+- [机场时区表](Resources/Zones.txt) 每行对应机场表的同一行。使用 [timezonefinder](https://github.com/jannikmi/timezonefinder) 6.5.9 和 `python3 Tools/zones.py` 生成，基于 [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder) 与 [© OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 的数据。衍生时区数据库按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。
+- [Open-Meteo](https://open-meteo.com/) 天气数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，免费端点适用于非商业用途。
+
+## 构建与检查
+
+使用安装有 Xcode 26 的 Mac，在项目目录执行 `bash build.sh`。两份 IPA 位于 build 目录。使用全新 iOS 26 模拟器运行 `bash Tests/smoke.sh`。视频文件已经包含在 Resources 中，重新渲染可执行 `bash Tools/render.sh`，需 C++17 编译器和 FFmpeg。自动构建仅在此公开仓库使用 GitHub 标准运行器。请勿提交证书、密码或描述文件。
+
+[本次构建及测试](https://github.com/C4hc6ghghc-lang/CloudFlight/actions/runs/49231778171)
 
 ## iPhone 模拟器截图
 
-| 准备登机 | 观景 | 飞行中 |
+| 日间 | 夜间 | 简洁模式 |
 | --- | --- | --- |
-| ![首页](Screenshots/Boarding.png) | ![舷窗](Screenshots/Window.png) | ![倒计时](Screenshots/Flying.png) |
+| ![日间](Screenshots/Day.png) | ![夜间](Screenshots/Boarding.png) | ![简洁](Screenshots/Simple.png) |
+
+| 办理登机 | 选座 | 抵达 |
+| --- | --- | --- |
+| ![登机](Screenshots/CheckIn.png) | ![选座](Screenshots/Seats.png) | ![登机牌](Screenshots/Ticket.png) |
 
 | 航程圈 | 地图 | 卫星 |
 | --- | --- | --- |
 | ![选航线](Screenshots/Route.png) | ![地图](Screenshots/Map.png) | ![卫星](Screenshots/Satellite.png) |
 
-| 登机牌 | 飞行纪念 | 玻璃设置 |
+| 观景 | 专注飞行 | 玻璃与偏好 |
 | --- | --- | --- |
-| ![登机牌](Screenshots/Ticket.png) | ![收藏](Screenshots/Collection.png) | ![清透玻璃](Screenshots/Glass.png) |
+| ![舷窗](Screenshots/Window.png) | ![飞行](Screenshots/Flying.png) | ![设置](Screenshots/Glass.png) |
 
-[起飞短片](Resources/Takeoff.mp4) · [降落短片](Resources/Landing.mp4) · [构建验证](https://github.com/C4hc6ghghc-lang/CloudFlight/actions/runs/49097284696)
+| 飞行纪念 | 飞行护照 |
+| --- | --- |
+| ![收藏](Screenshots/Collection.png) | ![护照](Screenshots/Passport.png) |

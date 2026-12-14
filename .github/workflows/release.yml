@@ -2,14 +2,14 @@ name: Publish verified IPA
 on:
   workflow_dispatch:
   push:
-    tags: ['v2.0.0']
+    tags: ['v3.0.0']
 permissions:
   actions: read
   contents: write
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.repository == 'C4hc6ghghc-lang/CloudFlight' && github.event.repository.private == false && github.ref == 'refs/tags/v2.0.0'
+    if: github.repository == 'C4hc6ghghc-lang/CloudFlight' && github.event.repository.private == false && github.ref == 'refs/tags/v3.0.0'
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v6
@@ -19,7 +19,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 49097284696 --name CloudFlight-unsigned --dir build
-          echo '41df050cd0f243675605499c8e06894537e726d7de9f3a15ac88b0638046f1b5  build/CloudFlight-unsigned.ipa' | sha256sum -c -
+          test "$(gh run view 49231778171 --json conclusion --jq .conclusion)" = success
+          gh run download 49231778171 --name CloudFlight-unsigned --dir build
+          gh run download 49231778171 --name CloudFlight-Lite --dir build
+          echo '43a3f0f40db8823ddaf750f13a9eb2fa34bebd77a19f52ec84f44c935d7db5d0  build/CloudFlight-unsigned.ipa' | sha256sum -c -
+          echo '87b8c63937527c5271c972c0ebfed15923373356afab5845d1f279064dd33b77  build/CloudFlight-Lite.ipa' | sha256sum -c -
           python3 Tests/package.py
-          gh release create v2.0.0 --verify-tag --title '云航专注 2.0 · iPhone' --notes-file Release/2.0.md build/CloudFlight-unsigned.ipa
+          gh release create v3.0.0 --verify-tag --title '云航专注 3.0 · iPhone' --notes-file Release/3.0.md build/CloudFlight-unsigned.ipa build/CloudFlight-Lite.ipa
